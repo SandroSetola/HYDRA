@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HYDRA v7 — Meta-Concept &amp; 30×30 cm AR Prototype (97s Loop)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #14161a;
+      --card: #1b1e24;
+      --border: #2c313b;
+      --foreground: #eceff4;
+      --muted-foreground: #9ba3b0;
+      --primary: #d9734e;
+      --primary-foreground: #ffffff;
+      --link: #56b6c2;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #f5f3ef;
+        --card: #ffffff;
+        --border: #dcd7ce;
+        --foreground: #1e2024;
+        --muted-foreground: #5f6570;
+        --primary: #bf5332;
+        --primary-foreground: #ffffff;
+        --link: #1c7c93;
+      }
+    }
+    input[type="range"] { height: 5px; cursor: pointer; }
+    .panel-scroll::-webkit-scrollbar { width: 6px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+    canvas { touch-action: none; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 h-screen overflow-hidden">
+  <div class="h-full flex flex-col xl:flex-row overflow-hidden">
+    <!-- Pinned 3D Viewport + Timeline + Section Plane -->
+    <div class="flex-none h-[58%] xl:h-full xl:flex-1 flex flex-col min-w-0 min-h-0 p-2.5 lg:p-3 gap-2">
+      <header class="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b border-[var(--border)] flex-none">
+        <div class="min-w-0">
+          <h1 class="text-sm font-semibold tracking-tight flex items-center gap-2 truncate">
+            <span>HYDRA v7 — Meta-Concept AR Regie</span>
+            <span id="badge-cubesize" class="text-xs font-mono px-1.5 py-0.5 rounded bg-[var(--card)] border border-[var(--border)] text-[var(--muted-foreground)]">30 cm</span>
+          </h1>
+        </div>
+        <div class="flex flex-wrap items-center gap-1 text-xs">
+          <button id="btn-preset-manifesto" class="px-2 py-1 rounded border border-[var(--primary)] bg-[var(--primary)]/15 hover:border-[var(--primary)] transition font-medium">AI Portret (60s/5s/8s/24s)</button>
+          <button id="btn-preset-closed" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">Gesloten Kubus-Seed</button>
+          <button id="btn-preset-open" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">Ruime Takken</button>
+          <button id="btn-preset-section" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">Doorsnede</button>
+          <button id="btn-export-obj" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition">.OBJ</button>
+          <button id="btn-export-dae" class="px-2 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition" title="Direct importeren in SketchUp (Bestand -> Importeren, in cm)">.DAE (SketchUp)</button>
+        </div>
+      </header>
+
+      <div id="canvas-wrap" class="relative flex-1 min-h-0 rounded-lg border border-[var(--border)] bg-[var(--card)] overflow-hidden">
+        <canvas id="glcanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- HUD Top-Left -->
+        <div class="pointer-events-none absolute top-2 left-2 flex flex-wrap gap-1 text-xs font-mono">
+          <span id="stat-micro" class="px-1.5 py-0.5 rounded bg-[var(--background)]/85 border border-[var(--border)]">Micro: 0</span>
+          <span id="stat-macro" class="px-1.5 py-0.5 rounded bg-[var(--background)]/85 border border-[var(--border)]">Macro 30cm: 0</span>
+          <span id="stat-phase" class="px-1.5 py-0.5 rounded bg-[var(--background)]/85 border border-[var(--border)] text-[var(--primary)]">Fase 1</span>
+        </div>
+
+        <!-- HUD Top-Right: Quick Views -->
+        <div class="absolute top-2 right-2 flex items-center gap-1 text-xs">
+          <button id="btn-view-iso" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/85 hover:border-[var(--primary)] transition">Iso</button>
+          <button id="btn-view-top" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/85 hover:border-[var(--primary)] transition">Top</button>
+          <button id="btn-view-front" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/85 hover:border-[var(--primary)] transition">Voor</button>
+          <button id="btn-view-side" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/85 hover:border-[var(--primary)] transition">Zij</button>
+        </div>
+
+        <!-- HUD Bottom-Left -->
+        <div class="absolute bottom-2 left-2 flex flex-wrap items-center gap-1 text-xs">
+          <button id="btn-toggle-macrostyle" class="px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition">Macro: Massieve kokers</button>
+          <button id="btn-toggle-cubesize" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">Maat: 30 cm</button>
+          <button id="btn-toggle-deadends" class="px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition">Geen doodlopend: AAN</button>
+          <button id="btn-toggle-ortho" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">Orthogonaal: UIT</button>
+          <button id="btn-toggle-floor" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">Kamer-vloer (10m): AAN</button>
+          <button id="btn-toggle-cube" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">Kubus-kader: AAN</button>
+          <button id="btn-toggle-xray" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">X-Ray: UIT</button>
+          <button id="btn-reset-cam" class="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition">Reset</button>
+        </div>
+      </div>
+
+      <!-- Pinned Timeline Scrubber + Section Plane Bar -->
+      <div class="flex-none p-2 rounded-lg border border-[var(--border)] bg-[var(--card)] flex flex-col gap-1.5 text-xs">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-play" class="px-2.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] font-medium hover:opacity-90 transition">▶ Speel</button>
+          <button id="btn-speed" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-mono" title="Test-snelheid (1.0x = echte 133s AR-tijd)">1.0×</button>
+          <button id="btn-loop" class="px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition">Loop: AAN</button>
+          <button id="btn-autozoom" class="px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition">Auto-Zoom: AAN</button>
+          <input id="animTimeline" type="range" min="0" max="2000" step="1" value="0" class="flex-1 min-w-[120px] accent-[var(--primary)]" />
+          <span id="val-animTimeline" class="font-mono tabular-nums w-24 text-right">0:00 / 1:37</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-phase-1" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]" title="Fase 1: Bolgroei (60s)">1: Bol</button>
+            <button id="btn-phase-cut" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]" title="Fase 2: 6 Guillotinemessen (5s)">2: Hak</button>
+            <button id="btn-phase-pulse" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]" title="Fase 3: Pulserende kubus (8s)">3: Puls</button>
+            <button id="btn-phase-4" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]" title="Fase 4: Explosieve macro-gangen (24s)">4: Kamer</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-[var(--border)]/60">
+          <div class="flex items-center gap-1">
+            <span class="font-semibold uppercase tracking-wider text-[var(--muted-foreground)] mr-0.5">Snede:</span>
+            <button data-axis="-1" class="slice-axis-btn px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]">Uit</button>
+            <button data-axis="2" class="slice-axis-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">Z</button>
+            <button data-axis="1" class="slice-axis-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">Y</button>
+            <button data-axis="0" class="slice-axis-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]">X</button>
+            <button id="btn-slice-scale" class="px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] font-mono">1× Kubus</button>
+          </div>
+          <div class="flex-1 min-w-[120px] flex items-center gap-1.5">
+            <label for="slicePos" class="whitespace-nowrap text-[var(--muted-foreground)]">Pos:</label>
+            <input id="slicePos" type="range" min="-20.0" max="20.0" step="0.25" value="0.0" class="flex-1 accent-[var(--primary)]" />
+            <span id="val-slicePos" class="font-mono tabular-nums w-16 text-right">+0.0 cm</span>
+          </div>
+          <div class="flex-1 min-w-[120px] flex items-center gap-1.5">
+            <label for="sliceSlab" class="whitespace-nowrap text-[var(--muted-foreground)]">Plak:</label>
+            <input id="sliceSlab" type="range" min="1.5" max="42.0" step="0.5" value="42.0" class="flex-1 accent-[var(--primary)]" />
+            <span id="val-sliceSlab" class="font-mono tabular-nums w-20 text-right">halfruimte</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Independently Scrollable Parameters Panel -->
+    <aside class="flex-1 min-h-0 xl:flex-none xl:w-96 border-t xl:border-t-0 xl:border-l border-[var(--border)] bg-[var(--card)] p-3 panel-scroll overflow-y-auto space-y-3">
+      <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)]/50 text-xs flex items-center justify-between gap-2">
+        <div>
+          <div class="text-[var(--muted-foreground)]">Regel: poging tot kamer → versnelde gangen</div>
+          <div id="seed-readout" class="font-mono font-semibold text-[var(--foreground)]">Seed #4207 · 30×30×30 cm</div>
+        </div>
+        <button id="btn-reseed" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-[var(--link)] font-medium">Nieuwe Seed</button>
+      </div>
+
+      <section class="space-y-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] border-b border-[var(--border)] pb-1">I. Timing Regie (AR Loop)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-x-4 gap-y-2">
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="durGrowth">1. Langzame bolgroei (tafel)</label><span id="val-durGrowth" class="font-mono tabular-nums">60 s</span></div>
+            <input id="durGrowth" type="range" min="15" max="90" step="5" value="60" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="durCut">2. 6× Guillotinemessen (1 voor 1)</label><span id="val-durCut" class="font-mono tabular-nums">5 s</span></div>
+            <input id="durCut" type="range" min="2" max="15" step="1" value="5" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="durPulse">3. Kubus-puls (naar voren buigen)</label><span id="val-durPulse" class="font-mono tabular-nums">8 s</span></div>
+            <input id="durPulse" type="range" min="2" max="15" step="1" value="8" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="durMacro">4. Explosieve macro-corridors</label><span id="val-durMacro" class="font-mono tabular-nums">24 s</span></div>
+            <input id="durMacro" type="range" min="8" max="60" step="2" value="24" class="w-full accent-[var(--primary)]" />
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] border-b border-[var(--border)] pb-1">II. Schaal 1 — 1 Kern-gang → 60cm Bol / 90cm Box → 30cm Kubus</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-x-4 gap-y-2">
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="chamberSize">Oorsprongskamer (diep binnenin)</label><span id="val-chamberSize" class="font-mono tabular-nums">7.0 cm</span></div>
+            <input id="chamberSize" type="range" min="3.5" max="13.0" step="0.5" value="7.0" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="outerSize">Overwoekering bol (diameter)</label><span id="val-outerSize" class="font-mono tabular-nums">96.0 cm</span></div>
+            <input id="outerSize" type="range" min="50.0" max="130.0" step="2.0" value="96.0" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="outerClosure">Verdichting kernbol (≥60 cm &amp; hoeken)</label><span id="val-outerClosure" class="font-mono tabular-nums">80%</span></div>
+            <input id="outerClosure" type="range" min="0" max="100" step="5" value="80" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="thickness">Micro gang-dikte</label><span id="val-thickness" class="font-mono tabular-nums">0.90 cm</span></div>
+            <input id="thickness" type="range" min="0.40" max="2.00" step="0.05" value="0.90" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="innerGapBoost">Luchtigheid bij kern (begin)</label><span id="val-innerGapBoost" class="font-mono tabular-nums">+2.40 cm</span></div>
+            <input id="innerGapBoost" type="range" min="0.50" max="4.00" step="0.10" value="2.40" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="minGap">Tussenruimte buitenrand</label><span id="val-minGap" class="font-mono tabular-nums">0.35 cm</span></div>
+            <input id="minGap" type="range" min="0.10" max="1.60" step="0.05" value="0.35" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="firstLength">Startlengte eerste gangen</label><span id="val-firstLength" class="font-mono tabular-nums">6.6 cm</span></div>
+            <input id="firstLength" type="range" min="3.0" max="11.0" step="0.2" value="6.6" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="accelFactor">Stabilisatie-versnelling (proliferatie)</label><span id="val-accelFactor" class="font-mono tabular-nums">1.35×</span></div>
+            <input id="accelFactor" type="range" min="0.50" max="2.20" step="0.05" value="1.35" class="w-full accent-[var(--primary)]" />
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] border-b border-[var(--border)] pb-1">III. Schaal 2 — 6× 30cm Uitlopers → 900×900×900 cm</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-x-4 gap-y-2">
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="macroThickness">Macro gang-dikte (kubus = 30 cm)</label><span id="val-macroThickness" class="font-mono tabular-nums">30.0 cm</span></div>
+            <input id="macroThickness" type="range" min="15.0" max="36.0" step="1.0" value="30.0" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="macroOuterSize">Macro kamer-bereik (om je heen)</label><span id="val-macroOuterSize" class="font-mono tabular-nums">900 cm (9.0 m)</span></div>
+            <input id="macroOuterSize" type="range" min="350" max="1200" step="20" value="900" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="macroFirstLen">Macro startlengte (snel &amp; weids)</label><span id="val-macroFirstLen" class="font-mono tabular-nums">225 cm (2.25 m)</span></div>
+            <input id="macroFirstLen" type="range" min="80" max="340" step="5" value="225" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="macroMinGap">Macro min. tussenruimte</label><span id="val-macroMinGap" class="font-mono tabular-nums">55 cm</span></div>
+            <input id="macroMinGap" type="range" min="15" max="120" step="5" value="55" class="w-full accent-[var(--primary)]" />
+          </div>
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs"><label for="macroMaxSegs">Macro dichtheid (aantal gangen)</label><span id="val-macroMaxSegs" class="font-mono tabular-nums">135 gangen</span></div>
+            <input id="macroMaxSegs" type="range" min="25" max="240" step="5" value="135" class="w-full accent-[var(--primary)]" />
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <script>
+    function createRng(seed) {
+      let s = (seed >>> 0) || 1337;
+      return () => {
+        s = (s + 0x6D2B79F5) | 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    const DIRS_ALL = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+    // 6 sequential guillotine knives slicing sideways ACROSS each cube face
+    const CUT_SEQ = [
+      { ax: 0, sign: 1,  sweepAx: 1, sweepDir: -1, label: '+X (mes langs Y)' },
+      { ax: 0, sign: -1, sweepAx: 1, sweepDir: 1,  label: '-X (mes langs Y)' },
+      { ax: 1, sign: 1,  sweepAx: 2, sweepDir: 1,  label: '+Y (mes langs Z)' },
+      { ax: 1, sign: -1, sweepAx: 2, sweepDir: -1, label: '-Y (mes langs Z)' },
+      { ax: 2, sign: 1,  sweepAx: 0, sweepDir: 1,  label: '+Z (mes langs X)' },
+      { ax: 2, sign: -1, sweepAx: 0, sweepDir: -1, label: '-Z (mes langs X)' }
+    ];
+
+    function gap1D(a0, a1, b0, b1) { return Math.max(0, a0 - b1, b0 - a1); }
+    function segDist(a, b) {
+      return Math.hypot(gap1D(a[0], a[3], b[0], b[3]), gap1D(a[1], a[4], b[1], b[4]), gap1D(a[2], a[5], b[2], b[5]));
+    }
+    function makeSegBBox(p0, p1) {
+      return [Math.min(p0[0], p1[0]), Math.min(p0[1], p1[1]), Math.min(p0[2], p1[2]),
+              Math.max(p0[0], p1[0]), Math.max(p0[1], p1[1]), Math.max(p0[2], p1[2])];
+    }
+    function ptOnSeg(pt, sb) {
+      return pt[0] >= sb[0] - 1e-4 && pt[0] <= sb[3] + 1e-4 &&
+             pt[1] >= sb[1] - 1e-4 && pt[1] <= sb[4] + 1e-4 &&
+             pt[2] >= sb[2] - 1e-4 && pt[2] <= sb[5] + 1e-4;
+    }
+    function inVoidCube(sb, halfVoid, w) {
+      const pad = halfVoid - w * 0.5 - 1e-4;
+      return pad > 0 && sb[3] > -pad && sb[0] < pad && sb[4] > -pad && sb[1] < pad && sb[5] > -pad && sb[2] < pad;
+    }
+    function shuffleArray(arr, rng) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+    }
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const ptKey = (pt) => `${pt[0].toFixed(3)},${pt[1].toFixed(3)},${pt[2].toFixed(3)}`;
+
+    let currentSeed = 4207;
+    let params = {
+      cubeSize: 30.0,
+      durGrowth: 60,
+      durCut: 5,
+      durPulse: 8,
+      durMacro: 24,
+      chamberSize: 7.0,
+      outerSize: 96.0,
+      outerClosure: 85,
+      thickness: 0.90,
+      innerGapBoost: 2.40,
+      minGap: 0.35,
+      firstLength: 6.6,
+      accelFactor: 1.35,
+      macroThickness: 30.0,
+      macroOuterSize: 900,
+      macroFirstLen: 225,
+      macroMinGap: 55,
+      macroMaxSegs: 135,
+      macroStyle: 'solid', // 'solid' | 'frame'
+      noDeadEnds: true,
+      animSeconds: 0.0,
+      sliceAxis: -1,
+      sliceScale: 1,
+      slicePos: 0.0,
+      sliceSlab: 42.0
+    };
+
+    function getTotalDuration() {
+      return params.durGrowth + params.durCut + params.durPulse + params.durMacro;
+    }
+
+      simData = {
+        microSegs: [],
+        macroSegs: [],
+        halfCube: 15.0,
+        halfOuter: 45.0
+      };
+
+    // =========================================================================
+    // PHASE 1: 1 ORIGIN CORRIDOR -> SQUARE LOOP -> DENSE 60cm SPHERE IN 90cm BOX
+    // =========================================================================
+    function generateMicroNetwork(p, seed) {
+      const rng = createRng(seed);
+      const halfCube = p.cubeSize * 0.5;
+      const halfOuter = Math.max(halfCube + 1.5, p.outerSize * 0.5);
+      const halfRoom = Math.min(halfCube - 2.0, p.chamberSize * 0.5);
+      const w = p.thickness;
+      const minClear = w + p.minGap;
+      const maxClear = minClear + p.innerGapBoost;
+      const cell = Math.max(2.6, maxClear * 1.45);
+      const closureFrac = p.outerClosure / 100.0;
+      const denseRadius = Math.min(halfOuter * 0.90, Math.max(halfCube * 2.1, 36.0));
+      const octCount = [1, 1, 1, 1, 1, 1, 1, 1];
+
+      const segs = [];
+      const grid = new Map();
+
+      function registerSeg(idx, sb) {
+        const x0 = Math.floor(sb[0] / cell), y0 = Math.floor(sb[1] / cell), z0 = Math.floor(sb[2] / cell);
+        const x1 = Math.floor(sb[3] / cell), y1 = Math.floor(sb[4] / cell), z1 = Math.floor(sb[5] / cell);
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) for (let cz = z0; cz <= z1; cz++) {
+          const k = `${cx},${cy},${cz}`;
+          if (!grid.has(k)) grid.set(k, []);
+          grid.get(k).push(idx);
+        }
+      }
+
+      function addSeg(p0, p1, ax, dirSign, gen, tStart, tEnd, snapTarget = -1, parentIdx = -1, spawnFrac = 1.0) {
+        const sb = makeSegBBox(p0, p1);
+        const idx = segs.length;
+        segs.push({ p0, p1, sb, ax, dirSign, gen, tStart, tEnd, snapTarget, parentIdx, spawnFrac });
+        registerSeg(idx, sb);
+        const oct = (p1[0] >= 0 ? 1 : 0) + (p1[1] >= 0 ? 2 : 0) + (p1[2] >= 0 ? 4 : 0);
+        octCount[oct]++;
+        return idx;
+      }
+
+      function countPocketPressure(pt) {
+        const cx = Math.floor(pt[0] / cell), cy = Math.floor(pt[1] / cell), cz = Math.floor(pt[2] / cell);
+        const arr = grid.get(`${cx},${cy},${cz}`);
+        return arr ? Math.min(10, arr.length) : 0;
+      }
+
+      function localMinClear(pt, pocketCount) {
+        const r = Math.hypot(pt[0], pt[1], pt[2]);
+        const rFrac = Math.min(1.0, Math.max(0.0, (r - halfRoom) / Math.max(1.0, denseRadius - halfRoom)));
+        const radDrop = Math.pow(1.0 - rFrac, 1.3);
+        const pocketDrop = Math.max(0.20, 1.0 - pocketCount * 0.08);
+        return minClear + p.innerGapBoost * radDrop * pocketDrop;
+      }
+
+      function probeStep(p0, d, ax, L, reqClear, parentIdx, clampRadius = null) {
+        const dirSign = d[ax];
+        const targetSphere = clampRadius !== null ? clampRadius : halfOuter * (0.94 + 0.08 * rng());
+        const a1 = (ax + 1) % 3, a2 = (ax + 2) % 3;
+        const perpR2 = p0[a1] * p0[a1] + p0[a2] * p0[a2];
+        if (perpR2 >= targetSphere * targetSphere - 0.1) return { ok: false };
+        const axisLim = Math.sqrt(targetSphere * targetSphere - perpR2);
+
+        let rawCoord = p0[ax] + dirSign * L;
+        let hitOuter = false;
+        if (rawCoord > axisLim) { rawCoord = axisLim; hitOuter = true; }
+        else if (rawCoord < -axisLim) { rawCoord = -axisLim; hitOuter = true; }
+
+        let nxt = [p0[0], p0[1], p0[2]];
+        nxt[ax] = r3(rawCoord);
+        let len = Math.abs(nxt[ax] - p0[ax]);
+        if (len < 0.35) return { ok: false };
+
+        const fb = makeSegBBox(p0, nxt);
+        if (inVoidCube(fb, halfRoom, w)) return { ok: false };
+
+        const pChk = [p0[0] + d[0] * 0.05, p0[1] + d[1] * 0.05, p0[2] + d[2] * 0.05];
+        const x0 = Math.floor((fb[0] - reqClear) / cell), y0 = Math.floor((fb[1] - reqClear) / cell), z0 = Math.floor((fb[2] - reqClear) / cell);
+        const x1 = Math.floor((fb[3] + reqClear) / cell), y1 = Math.floor((fb[4] + reqClear) / cell), z1 = Math.floor((fb[5] + reqClear) / cell);
+        const seen = new Set();
+
+        let bestSnapT = len;
+        let snappedIdx = -1;
+
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) for (let cz = z0; cz <= z1; cz++) {
+          const arr = grid.get(`${cx},${cy},${cz}`);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const idx = arr[i];
+            if (seen.has(idx) || idx === parentIdx) continue;
+            seen.add(idx);
+            const other = segs[idx];
+            if (ptOnSeg(p0, other.sb)) {
+              if (other.ax === ax && ptOnSeg(pChk, other.sb)) return { ok: false };
+              continue;
+            }
+            if (other.ax !== ax) {
+              const snapPad = reqClear < w * 0.65 ? w * 0.42 : 0.04;
+              if (p0[a1] >= other.sb[a1] - snapPad && p0[a1] <= other.sb[a1 + 3] + snapPad &&
+                  p0[a2] >= other.sb[a2] - snapPad && p0[a2] <= other.sb[a2 + 3] + snapPad) {
+                const tHit = (other.p0[ax] - p0[ax]) * dirSign;
+                if (tHit >= Math.max(0.45, reqClear * 0.85) && tHit < bestSnapT) {
+                  bestSnapT = tHit;
+                  snappedIdx = idx;
+                }
+              }
+            }
+          }
+        }
+
+        if (snappedIdx >= 0) {
+          nxt = [p0[0], p0[1], p0[2]];
+          nxt[ax] = r3(p0[ax] + dirSign * bestSnapT);
+          len = bestSnapT;
+          hitOuter = false;
+        }
+        const fbFinal = makeSegBBox(p0, nxt);
+        if (inVoidCube(fbFinal, halfRoom, w)) return { ok: false };
+
+        for (const idx of seen) {
+          if (idx === snappedIdx) continue;
+          const other = segs[idx];
+          if (ptOnSeg(p0, other.sb)) continue;
+          if (snappedIdx >= 0 && ptOnSeg(nxt, other.sb)) continue;
+          if (segDist(fbFinal, other.sb) < reqClear) return { ok: false };
+        }
+        return { ok: true, nxt, len, hitOuter, snapped: snappedIdx >= 0, snappedIdx };
+      }
+
+      // Single origin corridor traces one square around the center and branches immediately as it turns
+      const c0 = [
+        [-halfRoom, -halfRoom, 0], [halfRoom, -halfRoom, 0],
+        [halfRoom, halfRoom, 0], [-halfRoom, halfRoom, 0]
+      ];
+      const stepT = 0.022;
+      const squareSegIdxs = [];
+      for (let i = 0; i < 4; i++) {
+        const a = c0[i], b = c0[(i + 1) % 4];
+        const ax = Math.abs(b[0] - a[0]) > 1e-4 ? 0 : 1;
+        const dirSign = b[ax] > a[ax] ? 1 : -1;
+        squareSegIdxs.push(addSeg(a, b, ax, dirSign, 0, i * stepT, (i + 1) * stepT, -1, i === 0 ? -1 : squareSegIdxs[i - 1], 1.0));
+      }
+
+      const pq = [];
+      function pushPQ(item) {
+        if (pq.length > 7500) return;
+        pq.push(item);
+        let i = pq.length - 1;
+        while (i > 0) {
+          const pIdx = (i - 1) >> 1;
+          if (pq[pIdx].tStart <= pq[i].tStart) break;
+          const t = pq[pIdx]; pq[pIdx] = pq[i]; pq[i] = t; i = pIdx;
+        }
+      }
+      function popPQ() {
+        const top = pq[0], last = pq.pop();
+        if (pq.length > 0) {
+          pq[0] = last;
+          let i = 0;
+          while (true) {
+            let s = i, l = 2 * i + 1, r = 2 * i + 2;
+            if (l < pq.length && pq[l].tStart < pq[s].tStart) s = l;
+            if (r < pq.length && pq[r].tStart < pq[s].tStart) s = r;
+            if (s === i) break;
+            const t = pq[i]; pq[i] = pq[s]; pq[s] = t; i = s;
+          }
+        }
+        return top;
+      }
+
+      // Immediately branch outward from each corner right as the single origin runner arrives (0 pauses!)
+      for (let i = 0; i < 4; i++) {
+        const pt = c0[(i + 1) % 4];
+        const arriveT = (i + 1) * stepT;
+        const sx = pt[0] > 0 ? 1 : -1, sy = pt[1] > 0 ? 1 : -1;
+        const seedDirs = [[sx, 0, 0], [0, sy, 0], [0, 0, 1], [0, 0, -1]];
+        for (let di = 0; di < seedDirs.length; di++) {
+          const d = seedDirs[di];
+          pushPQ({
+            pos: pt, d, ax: d[0] !== 0 ? 0 : (d[1] !== 0 ? 1 : 2),
+            tStart: arriveT,
+            depth: 1, parentIdx: squareSegIdxs[i], spawnFrac: 1.0
+          });
+        }
+      }
+
+      // Balanced binary->accelerating outward tree: reaches full >=94cm ball (~4000 segs)
+      // on ALL 8 octants first, leaving ~5500 segments for dense gap-free snap closure!
+      const MAX_SEGS = 9600;
+      const MAX_MAIN = closureFrac > 0.05 ? 4600 : 8200;
+
+      while (pq.length > 0 && segs.length < MAX_SEGS - 3400) {
+        const ev = popPQ();
+        const { pos, d, ax, tStart, depth, parentIdx, spawnFrac } = ev;
+        const dirSign = d[ax];
+
+        const pocketCnt = countPocketPressure(pos);
+        const r = Math.hypot(pos[0], pos[1], pos[2]);
+        const rFrac = Math.min(1.0, Math.max(0, (r - halfRoom) / Math.max(1.0, halfOuter - halfRoom)));
+
+        const isFinishing = segs.length >= MAX_MAIN;
+        const reqClear = localMinClear(pos, pocketCnt) * (isFinishing ? 0.50 : (rFrac > 0.45 ? 0.80 : 1.0));
+        const nomLen = Math.max(
+          minClear + 1.5,
+          p.firstLength * (1.0 - 0.32 * Math.pow(rFrac, 0.85)) * (0.88 + rng() * 0.24)
+        );
+        let usedD = d, usedAx = ax, usedDir = dirSign;
+        let res = probeStep(pos, usedD, usedAx, nomLen, reqClear, parentIdx, null);
+        if (!res.ok) res = probeStep(pos, usedD, usedAx, Math.max(w * 1.4, nomLen * 0.65), reqClear * 0.45, parentIdx, null);
+        if (!res.ok) {
+          const escapeDirs = DIRS_ALL.filter(cd => !(cd[0] === -d[0] && cd[1] === -d[1] && cd[2] === -d[2]));
+          shuffleArray(escapeDirs, rng);
+          for (const cd of escapeDirs) {
+            const cax = cd[0] !== 0 ? 0 : (cd[1] !== 0 ? 1 : 2);
+            const r2 = probeStep(pos, cd, cax, Math.max(w * 1.3, 5.2), Math.max(w * 0.08, reqClear * 0.14), parentIdx, null);
+            if (r2.ok) { res = r2; usedD = cd; usedAx = cax; usedDir = cd[cax]; break; }
+          }
+        }
+        if (!res.ok) continue;
+
+        const speedMul = (0.90 + 2.8 * Math.pow(rFrac, 0.85) + 0.07 * depth) * (0.75 + 0.25 * p.accelFactor);
+        const dur = Math.max(0.012, (0.095 * (res.len / Math.max(1.0, p.firstLength))) / speedMul);
+        const tEnd = tStart + dur;
+
+        const newIdx = addSeg(pos, res.nxt, usedAx, usedDir, depth, tStart, tEnd, res.snappedIdx, parentIdx, spawnFrac);
+        if (res.hitOuter || depth >= 28) continue;
+
+        const avgOct = segs.length / 8.0 + 4.0;
+        const endR = Math.hypot(res.nxt[0], res.nxt[1], res.nxt[2]);
+        const endRFrac = Math.min(1.0, Math.max(0, (endR - halfRoom) / Math.max(1.0, halfOuter - halfRoom)));
+        // Controlled split progression (~1.6 early -> ~2.0 mid -> ~2.6 outer, 1 once past MAX_MAIN)
+        let nSpawn = 1;
+        if (segs.length < MAX_MAIN) {
+          const targetSpawns = depth <= 4
+            ? 1.75
+            : (1.60 + 0.85 * Math.pow(endRFrac, 0.9) * p.accelFactor);
+          nSpawn = Math.min(3, Math.max(1, Math.floor(targetSpawns) + (rng() < (targetSpawns % 1) ? 1 : 0)));
+        }
+
+        const scored = [];
+        for (let i = 0; i < DIRS_ALL.length; i++) {
+          const cd = DIRS_ALL[i];
+          if (cd[0] === -usedD[0] && cd[1] === -usedD[1] && cd[2] === -usedD[2]) continue;
+          const cax = cd[0] !== 0 ? 0 : (cd[1] !== 0 ? 1 : 2);
+          let wgt = (cax !== usedAx) ? 1.45 : 1.20;
+          if (cax === 2) wgt *= 1.28;
+          const estPt = [res.nxt[0] + cd[0] * 5.0, res.nxt[1] + cd[1] * 5.0, res.nxt[2] + cd[2] * 5.0];
+          const oct = (estPt[0] >= 0 ? 1 : 0) + (estPt[1] >= 0 ? 2 : 0) + (estPt[2] >= 0 ? 4 : 0);
+          const octBalance = Math.min(3.5, Math.max(0.32, avgOct / (octCount[oct] + 4.0)));
+          const sparseBonus = 1.0 + Math.max(0, 6 - countPocketPressure(estPt)) * 0.25;
+          wgt *= octBalance * sparseBonus;
+          if (res.nxt[cax] * cd[cax] >= 0) wgt *= (isFinishing ? 6.5 : 2.80);
+          scored.push({ cd, cax, score: rng() / wgt });
+        }
+        scored.sort((a, b) => a.score - b.score);
+
+        for (let s = 0; s < nSpawn && s < scored.length; s++) {
+          pushPQ({
+            pos: res.nxt,
+            d: scored[s].cd,
+            ax: scored[s].cax,
+            tStart: tEnd,
+            depth: depth + 1,
+            parentIdx: newIdx,
+            spawnFrac: 1.0
+          });
+        }
+      }
+
+      // Snap-only balanced infill so every branch either loops or reaches >=92cm sphere (never ends in nothing!)
+      if (closureFrac > 0.05 && segs.length < MAX_SEGS) {
+        const spherePasses = Math.max(4, Math.round(closureFrac * 7));
+        const snapClear = Math.max(w * 0.06, minClear * (1.0 - closureFrac * 0.90));
+        for (let pass = 0; pass < spherePasses && segs.length < MAX_SEGS; pass++) {
+          const avgOct = segs.length / 8.0 + 4.0;
+          const cands = [];
+          for (let i = 0; i < segs.length; i++) {
+            const s = segs[i];
+            const pts = (pass % 2 === 0)
+              ? [{ pt: s.p1, sf: 1.0, ptT: s.tEnd }]
+              : [{ pt: s.p1, sf: 1.0, ptT: s.tEnd }, { pt: [r3((s.p0[0]+s.p1[0])*0.5), r3((s.p0[1]+s.p1[1])*0.5), r3((s.p0[2]+s.p1[2])*0.5)], sf: 0.5, ptT: (s.tStart + s.tEnd) * 0.5 }];
+            for (const { pt, sf, ptT } of pts) {
+              const mr = Math.hypot(pt[0], pt[1], pt[2]);
+              if (mr >= halfRoom + 0.4 && mr <= halfOuter * 0.98) {
+                const oct = (pt[0] >= 0 ? 1 : 0) + (pt[1] >= 0 ? 2 : 0) + (pt[2] >= 0 ? 4 : 0);
+                const octBoost = avgOct / (octCount[oct] + 4.0);
+                const pock = countPocketPressure(pt);
+                const prio = pock - octBoost * 3.5 + rng() * 1.6;
+                cands.push({ pt, sf, ptT, idx: i, prio });
+              }
+            }
+          }
+          cands.sort((a, b) => a.prio - b.prio);
+          const cap = Math.min(cands.length, 1100);
+          for (let ci = 0; ci < cap && segs.length < MAX_SEGS; ci++) {
+            const { pt, sf, ptT, idx } = cands[ci];
+            const dOrd = DIRS_ALL.slice();
+            shuffleArray(dOrd, rng);
+            for (let di = 0; di < dOrd.length; di++) {
+              const cd = dOrd[di], cax = cd[0] !== 0 ? 0 : (cd[1] !== 0 ? 1 : 2);
+              const L = Math.max(w * 1.2, 2.8 + rng() * 4.2);
+              const res = probeStep(pt, cd, cax, L, snapClear, idx, null);
+              if (res.ok && (res.snapped || res.hitOuter)) {
+                const dur = Math.max(0.008, 0.025 * (res.len / Math.max(1.0, p.firstLength)));
+                addSeg(pt, res.nxt, cax, cd[cax], 36 + pass, ptT, ptT + dur, res.snappedIdx, idx, sf);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      // Normalize so ~98% of tips finish cleanly across the full 60s (no dead 50..60s tail, 0 junction pauses)
+      const endsSorted = segs.map(s => s.tEnd).sort((a, b) => a - b);
+      const p98T = Math.max(0.2, endsSorted[Math.min(endsSorted.length - 1, Math.floor(endsSorted.length * 0.985))]);
+      const tNorm = 0.985 / p98T;
+      for (const s of segs) {
+        s.tStart = Math.min(0.986, s.tStart * tNorm);
+        s.tEnd = Math.min(0.992, Math.max(s.tStart + 0.002, s.tEnd * tNorm));
+      }
+
+      if (p.noDeadEnds) {
+        const adj = new Map();
+        const ptMap = new Map();
+        const tDependents = new Map();
+        for (let ei = 0; ei < segs.length; ei++) {
+          const s = segs[ei], ka = ptKey(s.p0), kb = ptKey(s.p1);
+          ptMap.set(ka, s.p0); ptMap.set(kb, s.p1);
+          if (!adj.has(ka)) adj.set(ka, new Set());
+          if (!adj.has(kb)) adj.set(kb, new Set());
+          adj.get(ka).add(ei); adj.get(kb).add(ei);
+          if (s.snapTarget >= 0) {
+            if (!tDependents.has(s.snapTarget)) tDependents.set(s.snapTarget, []);
+            tDependents.get(s.snapTarget).push(ei);
+          }
+        }
+        const active = new Set(segs.map((_, i) => i));
+        const deg = new Map();
+        active.forEach((ei) => {
+          const s = segs[ei], ka = ptKey(s.p0), kb = ptKey(s.p1);
+          deg.set(ka, (deg.get(ka) || 0) + 1);
+          deg.set(kb, (deg.get(kb) || 0) + 1);
+          if (s.spawnFrac < 0.75 && s.parentIdx >= 0 && active.has(s.parentIdx)) {
+            deg.set(ka, (deg.get(ka) || 0) + 1);
+          }
+          if (s.snapTarget >= 0 && active.has(s.snapTarget)) {
+            deg.set(kb, (deg.get(kb) || 0) + 1);
+          }
+        });
+        const leafQ = [];
+        // Keep ONLY branches that connect to outer >=90cm ball or form closed loops inside (0 mid-air stumps!)
+        const onOuter = (pt) => Math.hypot(pt[0], pt[1], pt[2]) >= halfOuter * 0.90;
+        deg.forEach((d, k) => { if (d === 1 && !onOuter(ptMap.get(k))) leafQ.push(k); });
+        while (leafQ.length > 0) {
+          const uk = leafQ.pop();
+          if ((deg.get(uk) || 0) !== 1 || onOuter(ptMap.get(uk))) continue;
+          let hit = -1;
+          adj.get(uk).forEach((ei) => { if (active.has(ei)) hit = ei; });
+          if (hit < 0 || segs[hit].gen === 0) continue;
+          active.delete(hit);
+          const e = segs[hit], ka = ptKey(e.p0), kb = ptKey(e.p1), vk = ka === uk ? kb : ka;
+          deg.set(uk, 0);
+          const nv = (deg.get(vk) || 0) - 1;
+          deg.set(vk, nv);
+          if (nv === 1 && !onOuter(ptMap.get(vk))) leafQ.push(vk);
+          const deps = tDependents.get(hit);
+          if (deps) {
+            for (const dei of deps) {
+              if (!active.has(dei)) continue;
+              const dkb = ptKey(segs[dei].p1);
+              const dnv = (deg.get(dkb) || 0) - 1;
+              deg.set(dkb, dnv);
+              if (dnv === 1 && !onOuter(ptMap.get(dkb))) leafQ.push(dkb);
+            }
+          }
+        }
+        const filtered = [];
+        active.forEach((ei) => filtered.push(segs[ei]));
+        return filtered;
+      }
+
+      return segs;
+    }
+
+    // =========================================================================
+    // PHASE 4: 6x 30x30 CM RUNNERS FLUSH FROM ALL 6 FACES INTO 900x900x900 CM
+    // =========================================================================
+    function generateMacroNetwork(p, seed) {
+      const rng = createRng((seed ^ 0x9E3779B9) >>> 0);
+      const halfCube = p.cubeSize * 0.5;
+      const w = p.macroThickness;
+      const hw = w * 0.5;
+      const halfOuter = Math.max(p.cubeSize * 4.0, p.macroOuterSize * 0.5);
+      const minClear = w + p.macroMinGap;
+      const cell = Math.max(w * 1.8, 75.0);
+
+      const segs = [];
+      const grid = new Map();
+
+      function addSeg(p0, p1, ax, dirSign, depth, tStart, tEnd) {
+        const sb = makeSegBBox(p0, p1);
+        const idx = segs.length;
+        segs.push({ p0, p1, sb, ax, dirSign, depth, tStart, tEnd });
+        const x0 = Math.floor(sb[0] / cell), y0 = Math.floor(sb[1] / cell), z0 = Math.floor(sb[2] / cell);
+        const x1 = Math.floor(sb[3] / cell), y1 = Math.floor(sb[4] / cell), z1 = Math.floor(sb[5] / cell);
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) for (let cz = z0; cz <= z1; cz++) {
+          const k = `${cx},${cy},${cz}`;
+          if (!grid.has(k)) grid.set(k, []);
+          grid.get(k).push(idx);
+        }
+        return idx;
+      }
+
+      const seedCubeBox = [-halfCube, -halfCube, -halfCube, halfCube, halfCube, halfCube];
+      const maxInitialClear = minClear + p.macroMinGap * 0.65;
+
+      function isMacroClear(p0, p1, d, ax, parentIdx, reqClear, depth) {
+        const fb = makeSegBBox(p0, p1);
+        if (depth >= 2 && segDist(fb, seedCubeBox) < Math.max(hw * 0.85, reqClear * 0.38)) return false;
+        const pChk = [p0[0] + d[0] * 1.0, p0[1] + d[1] * 1.0, p0[2] + d[2] * 1.0];
+        const x0 = Math.floor((fb[0] - reqClear) / cell), y0 = Math.floor((fb[1] - reqClear) / cell), z0 = Math.floor((fb[2] - reqClear) / cell);
+        const x1 = Math.floor((fb[3] + reqClear) / cell), y1 = Math.floor((fb[4] + reqClear) / cell), z1 = Math.floor((fb[5] + reqClear) / cell);
+        const seen = new Set();
+        for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) for (let cz = z0; cz <= z1; cz++) {
+          const arr = grid.get(`${cx},${cy},${cz}`);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const idx = arr[i];
+            if (seen.has(idx) || idx === parentIdx) continue;
+            seen.add(idx);
+            const other = segs[idx];
+            if (depth === 1 && other.depth === 1) continue;
+            if (ptOnSeg(p0, other.sb)) {
+              if (other.ax === ax && ptOnSeg(pChk, other.sb)) return false;
+              continue;
+            }
+            if (segDist(fb, other.sb) < reqClear) return false;
+          }
+        }
+        return true;
+      }
+
+      const pq = [];
+      function pushPQ(item) {
+        pq.push(item);
+        let i = pq.length - 1;
+        while (i > 0) {
+          const pIdx = (i - 1) >> 1;
+          if (pq[pIdx].tStart <= pq[i].tStart) break;
+          const t = pq[pIdx]; pq[pIdx] = pq[i]; pq[i] = t; i = pIdx;
+        }
+      }
+      function popPQ() {
+        const top = pq[0], last = pq.pop();
+        if (pq.length > 0) {
+          pq[0] = last; let i = 0;
+          while (true) {
+            let s = i, l = 2 * i + 1, r = 2 * i + 2;
+            if (l < pq.length && pq[l].tStart < pq[s].tStart) s = l;
+            if (r < pq.length && pq[r].tStart < pq[s].tStart) s = r;
+            if (s === i) break;
+            const t = pq[i]; pq[i] = pq[s]; pq[s] = t; i = s;
+          }
+        }
+        return top;
+      }
+
+      // All 6 faces (+X, -X, +Y, -Y, +Z, -Z) start flush against the outer face of the 30cm cube
+      const initDirs = DIRS_ALL.slice();
+      shuffleArray(initDirs, rng);
+      for (let i = 0; i < initDirs.length; i++) {
+        const d = initDirs[i];
+        const ax = d[0] !== 0 ? 0 : (d[1] !== 0 ? 1 : 2);
+        const startPt = [d[0] * (halfCube + hw), d[1] * (halfCube + hw), d[2] * (halfCube + hw)];
+        pushPQ({ pos: startPt, d, ax, tStart: i * 0.004, depth: 1, parentIdx: -1 });
+      }
+
+      let maxT = 0.25;
+      while (pq.length > 0 && segs.length < p.macroMaxSegs) {
+        const ev = popPQ();
+        const { pos, d, ax, tStart, depth, parentIdx } = ev;
+        const r = Math.hypot(pos[0], pos[1], pos[2]);
+        const rFrac = Math.min(1.0, Math.max(0, (r - halfCube) / Math.max(60, halfOuter - halfCube)));
+
+        const curClear = minClear + (maxInitialClear - minClear) * Math.pow(1.0 - rFrac, 1.25);
+        let L = Math.max(w * 1.15, p.macroFirstLen * Math.pow(0.90, depth - 1) * (0.82 + rng() * 0.38));
+        let nxt = [pos[0] + d[0] * L, pos[1] + d[1] * L, pos[2] + d[2] * L];
+        let hitOuter = false;
+        for (let k = 0; k < 3; k++) {
+          if (nxt[k] > halfOuter - hw) { nxt[k] = halfOuter - hw; hitOuter = true; }
+          else if (nxt[k] < -halfOuter + hw) { nxt[k] = -halfOuter + hw; hitOuter = true; }
+        }
+        nxt = [r3(nxt[0]), r3(nxt[1]), r3(nxt[2])];
+        const actualL = Math.hypot(nxt[0] - pos[0], nxt[1] - pos[1], nxt[2] - pos[2]);
+        if (actualL < w * 0.65) continue;
+
+        let okClear = isMacroClear(pos, nxt, d, ax, parentIdx, curClear, depth);
+        if (!okClear && !hitOuter) {
+          for (const scaleL of [0.72, 0.52]) {
+            if (actualL * scaleL < w * 0.85) break;
+            const nxt2 = [r3(pos[0] + d[0] * (actualL * scaleL)), r3(pos[1] + d[1] * (actualL * scaleL)), r3(pos[2] + d[2] * (actualL * scaleL))];
+            if (isMacroClear(pos, nxt2, d, ax, parentIdx, curClear, depth)) {
+              nxt = nxt2; okClear = true; break;
+            }
+          }
+        }
+        if (!okClear) continue;
+
+        const usedL = Math.hypot(nxt[0] - pos[0], nxt[1] - pos[1], nxt[2] - pos[2]);
+        const speedMul = Math.pow(1.26, Math.min(4.5, (depth - 1) * 0.50 + rFrac * 1.2));
+        const dur = (depth === 1 ? 0.032 : 0.110) * (usedL / Math.max(40, p.macroFirstLen)) / speedMul;
+        const tEnd = tStart + Math.max(0.014, dur);
+        maxT = Math.max(maxT, tEnd);
+
+        const newIdx = addSeg(pos, nxt, ax, d[ax], depth, tStart, tEnd);
+        if (hitOuter || depth >= 12) continue;
+
+        const nSpawn = depth === 1 ? 3 : Math.min(4, 2 + Math.floor(rng() * 1.8));
+        const cands = [];
+        for (let i = 0; i < DIRS_ALL.length; i++) {
+          const cd = DIRS_ALL[i];
+          if (cd[0] === -d[0] && cd[1] === -d[1] && cd[2] === -d[2]) continue;
+          const cax = cd[0] !== 0 ? 0 : (cd[1] !== 0 ? 1 : 2);
+          let wgt = (cax !== ax) ? 1.75 : 0.55;
+          if (nxt[cax] * cd[cax] >= 0) wgt *= 1.40;
+          cands.push({ cd, cax, score: rng() / wgt });
+        }
+        cands.sort((a, b) => a.score - b.score);
+
+        for (let s = 0; s < nSpawn && s < cands.length; s++) {
+          pushPQ({
+            pos: nxt, d: cands[s].cd, ax: cands[s].cax,
+            tStart: tEnd + rng() * 0.012, depth: depth + 1, parentIdx: newIdx
+          });
+        }
+      }
+
+      if (segs.length < p.macroMaxSegs) {
+        for (let pass = 0; pass < 4 && segs.length < p.macroMaxSegs; pass++) {
+          const cands = segs.map((s, idx) => ({ pt: s.p1, t: s.tEnd, idx, depth: s.depth }));
+          shuffleArray(cands, rng);
+          for (const c of cands) {
+            if (segs.length >= p.macroMaxSegs) break;
+            const dOrd = DIRS_ALL.slice(); shuffleArray(dOrd, rng);
+            for (const cd of dOrd) {
+              const cax = cd[0] !== 0 ? 0 : (cd[1] !== 0 ? 1 : 2);
+              const L = Math.max(w * 1.1, p.macroFirstLen * (0.45 + rng() * 0.55));
+              let nxt = [c.pt[0] + cd[0]*L, c.pt[1] + cd[1]*L, c.pt[2] + cd[2]*L];
+              for (let k = 0; k < 3; k++) nxt[k] = Math.max(-halfOuter + hw, Math.min(halfOuter - hw, nxt[k]));
+              nxt = [r3(nxt[0]), r3(nxt[1]), r3(nxt[2])];
+              if (Math.hypot(nxt[0]-c.pt[0], nxt[1]-c.pt[1], nxt[2]-c.pt[2]) < w * 0.85) continue;
+              if (isMacroClear(c.pt, nxt, cd, cax, c.idx, minClear, c.depth + 1)) {
+                const ts = Math.min(0.94, c.t + 0.025 * (pass + 1));
+                const te = ts + 0.055;
+                maxT = Math.max(maxT, te);
+                addSeg(c.pt, nxt, cax, cd[cax], c.depth + 1, ts, te);
+                break;
+              }
+            }
+          }
+        }
+      }
+
+      const scaleT = 0.99 / Math.max(0.1, maxT);
+      for (const s of segs) { s.tStart *= scaleT; s.tEnd *= scaleT; }
+      return segs;
+    }
+
+    const BOX_FACES = [
+      { n: [1,0,0],  c: [[1,0,0],[1,1,0],[1,1,1],[1,0,1]] },
+      { n: [-1,0,0], c: [[0,0,1],[0,1,1],[0,1,0],[0,0,0]] },
+      { n: [0,1,0],  c: [[0,1,0],[0,1,1],[1,1,1],[1,1,0]] },
+      { n: [0,-1,0], c: [[1,0,0],[1,0,1],[0,0,1],[0,0,0]] },
+      { n: [0,0,1],  c: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] },
+      { n: [0,0,-1], c: [[0,1,0],[1,1,0],[1,0,0],[0,0,0]] }
+    ];
+
+    function buildAnimBoxChunks(segments, hw, isFrameStyle) {
+      const chunks = [];
+      let sPos = [], ePos = [], norm = [], timeArr = [], idx = [], vCount = 0;
+      function flush() {
+        if (vCount === 0) return;
+        chunks.push({
+          startPos: new Float32Array(sPos), endPos: new Float32Array(ePos),
+          normals: new Float32Array(norm), times: new Float32Array(timeArr),
+          indices: new Uint16Array(idx), count: idx.length
+        });
+        sPos = []; ePos = []; norm = []; timeArr = []; idx = []; vCount = 0;
+      }
+
+      function pushBox(bMin, bMax, growAx, growDir, t0, t1) {
+        if (bMax[0] - bMin[0] < 1e-4 || bMax[1] - bMin[1] < 1e-4 || bMax[2] - bMin[2] < 1e-4) return;
+        if (vCount + 24 > 60000) flush();
+        for (let f = 0; f < 6; f++) {
+          const face = BOX_FACES[f];
+          const base = vCount;
+          for (let k = 0; k < 4; k++) {
+            const c = face.c[k];
+            const ex = c[0] ? bMax[0] : bMin[0];
+            const ey = c[1] ? bMax[1] : bMin[1];
+            const ez = c[2] ? bMax[2] : bMin[2];
+            let sx = ex, sy = ey, sz = ez;
+            if (growAx === 0 && growDir !== 0) sx = growDir > 0 ? bMin[0] : bMax[0];
+            else if (growAx === 1 && growDir !== 0) sy = growDir > 0 ? bMin[1] : bMax[1];
+            else if (growAx === 2 && growDir !== 0) sz = growDir > 0 ? bMin[2] : bMax[2];
+            sPos.push(sx, sy, sz);
+            ePos.push(ex, ey, ez);
+            norm.push(face.n[0], face.n[1], face.n[2]);
+            timeArr.push(t0, t1);
+          }
+          idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+          vCount += 4;
+        }
+      }
+
+      for (let i = 0; i < segments.length; i++) {
+        const s = segments[i];
+        const bMin = [s.sb[0] - hw, s.sb[1] - hw, s.sb[2] - hw];
+        const bMax = [s.sb[3] + hw, s.sb[4] + hw, s.sb[5] + hw];
+
+        if (!isFrameStyle) {
+          pushBox(bMin, bMax, s.ax, s.dirSign, s.tStart, s.tEnd);
+        } else {
+          const rw = Math.max(1.2, hw * 0.16);
+          const a0 = s.ax, a1 = (a0 + 1) % 3, a2 = (a0 + 2) % 3;
+          for (const s1 of [0, 1]) for (const s2 of [0, 1]) {
+            const rMin = [0,0,0], rMax = [0,0,0];
+            rMin[a0] = bMin[a0]; rMax[a0] = bMax[a0];
+            rMin[a1] = s1 ? bMax[a1] - rw : bMin[a1]; rMax[a1] = s1 ? bMax[a1] : bMin[a1] + rw;
+            rMin[a2] = s2 ? bMax[a2] - rw : bMin[a2]; rMax[a2] = s2 ? bMax[a2] : bMin[a2] + rw;
+            pushBox(rMin, rMax, a0, s.dirSign, s.tStart, s.tEnd);
+          }
+          for (const endEnd of [0, 1]) {
+            const posEnd = endEnd ? (s.dirSign > 0 ? bMax[a0] - rw : bMin[a0]) : (s.dirSign > 0 ? bMin[a0] : bMax[a0] - rw);
+            for (const s1 of [0, 1]) {
+              const rMin = [0,0,0], rMax = [0,0,0];
+              rMin[a0] = posEnd; rMax[a0] = posEnd + rw;
+              rMin[a1] = s1 ? bMax[a1] - rw : bMin[a1]; rMax[a1] = s1 ? bMax[a1] : bMin[a1] + rw;
+              rMin[a2] = bMin[a2]; rMax[a2] = bMax[a2];
+              if (endEnd) {
+                const startPosEnd = s.dirSign > 0 ? bMin[a0] : bMax[a0] - rw;
+                if (vCount + 24 > 60000) flush();
+                for (let f = 0; f < 6; f++) {
+                  const face = BOX_FACES[f], base = vCount;
+                  for (let k = 0; k < 4; k++) {
+                    const c = face.c[k];
+                    const ex = c[0] ? rMax[0] : rMin[0], ey = c[1] ? rMax[1] : rMin[1], ez = c[2] ? rMax[2] : rMin[2];
+                    let sx = ex, sy = ey, sz = ez;
+                    if (a0 === 0) sx = c[0] ? startPosEnd + rw : startPosEnd;
+                    else if (a0 === 1) sy = c[1] ? startPosEnd + rw : startPosEnd;
+                    else sz = c[2] ? startPosEnd + rw : startPosEnd;
+                    sPos.push(sx, sy, sz); ePos.push(ex, ey, ez);
+                    norm.push(face.n[0], face.n[1], face.n[2]);
+                    timeArr.push(s.tStart, s.tEnd);
+                  }
+                  idx.push(base, base + 1, base + 2, base, base + 2, base + 3); vCount += 4;
+                }
+              } else {
+                pushBox(rMin, rMax, a0, 0, s.tStart, s.tEnd);
+              }
+            }
+          }
+        }
+      }
+      flush();
+      return chunks;
+    }
+
+    function buildWireCubeLines(h) {
+      const pts = [
+        [-h,-h,-h],[h,-h,-h],[h,-h,-h],[h,h,-h],[h,h,-h],[-h,h,-h],[-h,h,-h],[-h,-h,-h],
+        [-h,-h,h],[h,-h,h],[h,-h,h],[h,h,h],[h,h,h],[-h,h,h],[-h,h,h],[-h,-h,h],
+        [-h,-h,-h],[-h,-h,h],[h,-h,-h],[h,-h,h],[h,h,-h],[h,h,h],[-h,h,-h],[-h,h,h]
+      ];
+      return new Float32Array(pts.flat());
+    }
+
+    function buildFloorGrid() {
+      const z = -150.0, lines = []; // 10x10 m room floor grid below cube & 900cm macro volume
+      for (let t = -500; t <= 500.1; t += 50) {
+        lines.push(-500, t, z, 500, t, z);
+        lines.push(t, -500, z, t, 500, z);
+      }
+      return { verts: new Float32Array(lines), count: lines.length / 3 };
+    }
+
+    function buildSidewaysKnifeBlade(blade, span) {
+      const { ax, sign, sweepAx, sweepDir, planeCoord, sweepCoord } = blade;
+      const otherAx = 3 - ax - sweepAx;
+      const cAx = planeCoord + sign * 0.08;
+      const trail = sweepCoord - sweepDir * 24.0;
+      function pt(sv, ov) { const p = [0, 0, 0]; p[ax] = cAx; p[sweepAx] = sv; p[otherAx] = ov; return p; }
+      const p0 = pt(sweepCoord, -span), p1 = pt(sweepCoord, span), p2 = pt(trail, span), p3 = pt(trail, -span);
+      return {
+        tris: new Float32Array([...p0,...p1,...p2, ...p0,...p2,...p3]),
+        wire: new Float32Array([...p0,...p1, ...p1,...p2, ...p2,...p3, ...p3,...p0])
+      };
+    }
+
+    function buildSectionPlaneVerts(axis, val, halfSize) {
+      const s = halfSize;
+      let quad;
+      if (axis === 0) quad = [[val,-s,-s],[val,s,-s],[val,s,s],[val,-s,s]];
+      else if (axis === 1) quad = [[-s,val,-s],[s,val,-s],[s,val,s],[-s,val,s]];
+      else quad = [[-s,-s,val],[s,-s,val],[s,s,val],[-s,s,val]];
+      return {
+        tris: new Float32Array([...quad[0],...quad[1],...quad[2], ...quad[0],...quad[2],...quad[3]]),
+        wire: new Float32Array([...quad[0],...quad[1], ...quad[1],...quad[2], ...quad[2],...quad[3], ...quad[3],...quad[0]])
+      };
+    }
+
+    const canvas = document.getElementById('glcanvas');
+    const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true });
+    function compileShader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error('Shader error:', gl.getShaderInfoLog(s));
+      return s;
+    }
+    function createProgram(vsSrc, fsSrc) {
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compileShader(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, compileShader(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) console.error('Program link error:', gl.getProgramInfoLog(prog));
+      return prog;
+    }
+
+    const solidVS = `
+      attribute vec3 aStartPos;
+      attribute vec3 aEndPos;
+      attribute vec3 aNorm;
+      attribute vec2 aTime;
+      uniform mat4 uMVP;
+      uniform float uAnimT;
+      uniform vec3 uCutPos;
+      uniform vec3 uCutNeg;
+      uniform float uEnableCutClamp;
+      uniform float uPulseScale;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying float vAlive;
+      varying vec3 vCutPos;
+      varying vec3 vCutNeg;
+      varying float vEnableCut;
+      void main() {
+        float alive = step(aTime.x + 0.0005, uAnimT);
+        vAlive = alive;
+        float u = clamp((uAnimT - aTime.x) / max(0.001, aTime.y - aTime.x), 0.0, 1.0);
+        vec3 wp = mix(aStartPos, aEndPos, u);
+        if (uEnableCutClamp > 0.5) {
+          wp = clamp(wp, uCutNeg, uCutPos);
+        }
+        vWorldPos = wp;
+        vNorm = aNorm;
+        vCutPos = uCutPos;
+        vCutNeg = uCutNeg;
+        vEnableCut = uEnableCutClamp;
+        gl_Position = alive > 0.5 ? (uMVP * vec4(wp * uPulseScale, 1.0)) : vec4(2.0, 2.0, 2.0, 1.0);
+      }
+    `;
+
+    const solidFS = `
+      precision mediump float;
+      varying vec3 vWorldPos;
+      varying vec3 vNorm;
+      varying float vAlive;
+      varying vec3 vCutPos;
+      varying vec3 vCutNeg;
+      varying float vEnableCut;
+      uniform float uSliceEnabled;
+      uniform int uSliceAxis;
+      uniform float uSliceMin;
+      uniform float uSliceMax;
+      uniform float uSweepEnabled;
+      uniform int uSweepAx;
+      uniform float uSweepCoord;
+      uniform float uSweepKeepSign;
+      uniform float uAlpha;
+      uniform float uAOScale;
+      uniform float uPulseGlow;
+      uniform vec3 uClayColor;
+      uniform vec3 uCutCapColor;
+      uniform vec3 uSectionColor;
+      void main() {
+        if (vAlive < 0.5) discard;
+        if (uSweepEnabled > 0.5) {
+          float sc = (uSweepAx == 0) ? vWorldPos.x : ((uSweepAx == 1) ? vWorldPos.y : vWorldPos.z);
+          if ((sc - uSweepCoord) * uSweepKeepSign < 0.0) discard;
+        }
+        if (uSliceEnabled > 0.5) {
+          float c = (uSliceAxis == 0) ? vWorldPos.x : ((uSliceAxis == 1) ? vWorldPos.y : vWorldPos.z);
+          if (c < uSliceMin || c > uSliceMax) discard;
+        }
+        if (!gl_FrontFacing) { gl_FragColor = vec4(uSectionColor, uAlpha); return; }
+        vec3 n = normalize(vNorm);
+        float isCut = 0.0;
+        if (vEnableCut > 0.5) {
+          vec3 na = abs(n);
+          if ((na.x > 0.9 && (abs(vWorldPos.x - vCutPos.x) < 0.03 || abs(vWorldPos.x - vCutNeg.x) < 0.03)) ||
+              (na.y > 0.9 && (abs(vWorldPos.y - vCutPos.y) < 0.03 || abs(vWorldPos.y - vCutNeg.y) < 0.03)) ||
+              (na.z > 0.9 && (abs(vWorldPos.z - vCutPos.z) < 0.03 || abs(vWorldPos.z - vCutNeg.z) < 0.03))) {
+            isCut = 1.0;
+          }
+        }
+        vec3 L1 = normalize(vec3(0.65, 0.45, 0.85));
+        vec3 L2 = normalize(vec3(-0.7, -0.5, -0.3));
+        float d1 = max(dot(n, L1), 0.0);
+        float d2 = max(dot(n, L2), 0.0);
+        float hemi = 0.5 + 0.5 * n.z;
+        float ao = mix(0.66, 1.04, clamp(length(vWorldPos) / uAOScale, 0.0, 1.0));
+        vec3 baseCol = mix(uClayColor, uCutCapColor, isCut);
+        vec3 lit = baseCol * (0.32 + 0.55 * d1 + 0.22 * d2 + 0.14 * hemi) * ao;
+        lit += uCutCapColor * (0.28 * uPulseGlow);
+        gl_FragColor = vec4(lit, uAlpha);
+      }
+    `;
+
+    const roomVS = `attribute vec3 aPos; uniform mat4 uMVP; void main(){ gl_Position = uMVP * vec4(aPos, 1.0); }`;
+    const lineFS = `precision mediump float; uniform vec4 uColor; void main(){ gl_FragColor = uColor; }`;
+
+    const progSolid = createProgram(solidVS, solidFS);
+    const progLine = createProgram(roomVS, lineFS);
+
+    const cubeVBO = gl.createBuffer();
+    const outerCubeVBO = gl.createBuffer();
+    const cutTriVBO = gl.createBuffer(), cutWireVBO = gl.createBuffer();
+    const secTriVBO = gl.createBuffer(), secWireVBO = gl.createBuffer();
+    const floorGeom = buildFloorGrid();
+    const floorVBO = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, floorVBO); gl.bufferData(gl.ARRAY_BUFFER, floorGeom.verts, gl.STATIC_DRAW);
+
+    let microBuffers = [], macroBuffers = [];
+    function uploadAnimChunks(chunks, existing) {
+      for (const b of existing) { gl.deleteBuffer(b.sbo); gl.deleteBuffer(b.ebo); gl.deleteBuffer(b.nbo); gl.deleteBuffer(b.tbo); gl.deleteBuffer(b.ibo); }
+      return chunks.map((ch) => {
+        const sbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sbo); gl.bufferData(gl.ARRAY_BUFFER, ch.startPos, gl.STATIC_DRAW);
+        const ebo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ebo); gl.bufferData(gl.ARRAY_BUFFER, ch.endPos, gl.STATIC_DRAW);
+        const nbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, nbo); gl.bufferData(gl.ARRAY_BUFFER, ch.normals, gl.STATIC_DRAW);
+        const tbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tbo); gl.bufferData(gl.ARRAY_BUFFER, ch.times, gl.STATIC_DRAW);
+        const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ch.indices, gl.STATIC_DRAW);
+        return { sbo, ebo, nbo, tbo, ibo, count: ch.count };
+      });
+    }
+
+    const vSub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+    const vAdd = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+    const vMul = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+    const vDot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+    const vCross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+    const vNorm = (a) => { const l = Math.hypot(a[0],a[1],a[2]); return l > 1e-8 ? [a[0]/l,a[1]/l,a[2]/l] : [0,0,1]; };
+
+    function mat4Mul(a, b) {
+      const out = new Float32Array(16);
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+        out[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+      return out;
+    }
+    function mat4Perspective(fovRad, aspect, near, far) {
+      const f = 1.0 / Math.tan(fovRad / 2), nf = 1 / (near - far);
+      return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+    }
+    function mat4Ortho(l, r, b, t, n, f) {
+      const rl = 1 / (r - l), tb = 1 / (t - b), fn = 1 / (f - n);
+      return new Float32Array([2*rl,0,0,0, 0,2*tb,0,0, 0,0,-2*fn,0, -(r+l)*rl,-(t+b)*tb,-(f+n)*fn,1]);
+    }
+    function mat4LookAt(eye, target, up) {
+      const z = vNorm(vSub(eye, target)), safeUp = Math.abs(vDot(z, up)) > 0.999 ? [0, 1, 0] : up;
+      const x = vNorm(vCross(safeUp, z)), y = vCross(z, x);
+      return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -vDot(x,eye),-vDot(y,eye),-vDot(z,eye),1]);
+    }
+
+    let cam = { yaw: 0.72, pitch: 0.42, dist: 58.0, target: [0, 0, 0] };
+    let showFloor = true, showCube = true, xrayMode = false, orthoMode = false, autoZoom = true, loopMode = true;
+    let isPlaying = false, playSpeed = 1.0, lastFrameTs = 0;
+
+    function getThemeColors() {
+      const isLight = (document.documentElement.classList.contains('light') || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches));
+      return isLight ? {
+        bg: [0.95,0.94,0.92,1.0], clay: [0.79,0.65,0.54], macro: [0.70,0.59,0.50],
+        cutCap: [0.82,0.28,0.16], section: [0.35,0.14,0.10], cube: [0.22,0.22,0.26,0.45],
+        floor: [0.35,0.36,0.40,0.20], bladeFill: [0.92,0.24,0.14,0.22], bladeWire: [0.92,0.24,0.14,0.95],
+        secFill: [0.10,0.58,0.75,0.12], secWire: [0.10,0.58,0.75,0.85]
+      } : {
+        bg: [0.09,0.095,0.11,1.0], clay: [0.84,0.72,0.62], macro: [0.76,0.68,0.61],
+        cutCap: [0.92,0.38,0.22], section: [0.42,0.16,0.11], cube: [0.75,0.80,0.88,0.38],
+        floor: [0.65,0.70,0.78,0.18], bladeFill: [0.98,0.32,0.20,0.22], bladeWire: [0.98,0.42,0.24,0.95],
+        secFill: [0.22,0.82,0.96,0.14], secWire: [0.22,0.82,0.96,0.85]
+      };
+    }
+
+    // Real-seconds timeline schedule:
+    // [0 .. durGrowth]         -> Phase 1: Slow open-core sphere growth (default 60s)
+    // [.. + durCut]            -> Phase 2: 6 sequential guillotine cuts (+X, -X, +Y, -Y, +Z, -Z) (default 5s)
+    // [.. + durPulse]          -> Phase 3: Pulse on 30cm cube while leaning in with iPhone (default 8s)
+    // [.. + durMacro]          -> Phase 4: Meters-long 30x30 cm corridors erupt into the room (default 60s)
+    function getPhaseState(tSec) {
+      const t1 = params.durGrowth;
+      const t2 = t1 + params.durCut;
+      const t3 = t2 + params.durPulse;
+      const t4 = t3 + params.durMacro;
+      const ho = simData.halfOuter + 1.5;
+      const hc = simData.halfCube;
+
+      const microT = Math.min(1.0, Math.max(0.0, tSec / Math.max(0.1, t1)));
+      const cutPosDone = [ho, ho, ho];
+      const cutNegDone = [-ho, -ho, -ho];
+      const cutPosPrev = [ho, ho, ho];
+      const cutNegPrev = [-ho, -ho, -ho];
+      let activeBlade = null;
+      let pulseScale = 1.0, pulseGlow = 0.0;
+      let macroT = 0.0, rawMacroT = 0.0;
+      let phaseName = 'Fase 1: Groei (90×90 cm)';
+
+      if (tSec >= t1 && tSec < t2) {
+        const uAll = (tSec - t1) / Math.max(0.1, params.durCut);
+        const idx = Math.min(5, Math.floor(uAll * 6));
+        const localU = Math.min(1.0, Math.max(0.0, uAll * 6 - idx));
+        // Sideways knife sweeps smoothly across the whole face from -sweepDir*span to +sweepDir*span
+        const span = ho + 3.0;
+        for (let k = 0; k < idx; k++) {
+          const cs = CUT_SEQ[k];
+          if (cs.sign > 0) { cutPosPrev[cs.ax] = hc; cutPosDone[cs.ax] = hc; }
+          else { cutNegPrev[cs.ax] = -hc; cutNegDone[cs.ax] = -hc; }
+        }
+        const cur = CUT_SEQ[idx];
+        if (cur.sign > 0) cutPosDone[cur.ax] = hc; else cutNegDone[cur.ax] = -hc;
+        const sweepCoord = cur.sweepDir * (-span + 2.0 * span * localU);
+        activeBlade = {
+          ax: cur.ax, sign: cur.sign, sweepAx: cur.sweepAx, sweepDir: cur.sweepDir,
+          planeCoord: cur.sign * hc, sweepCoord, span, label: cur.label
+        };
+        phaseName = `Fase 2: Mes ${idx + 1}/6 ${cur.label}`;
+      } else if (tSec >= t2) {
+        cutPosDone[0] = hc; cutPosDone[1] = hc; cutPosDone[2] = hc;
+        cutNegDone[0] = -hc; cutNegDone[1] = -hc; cutNegDone[2] = -hc;
+        cutPosPrev[0] = hc; cutPosPrev[1] = hc; cutPosPrev[2] = hc;
+        cutNegPrev[0] = -hc; cutNegPrev[1] = -hc; cutNegPrev[2] = -hc;
+      }
+
+      if (tSec >= t2 && tSec < t3) {
+        const pu = (tSec - t2) / Math.max(0.1, params.durPulse);
+        const wave = 0.5 - 0.5 * Math.cos(pu * Math.PI * 6.0);
+        const envelope = Math.sin(pu * Math.PI);
+        pulseScale = 1.0 + (0.045 * wave * (0.4 + 0.6 * envelope));
+        pulseGlow = wave * (0.5 + 0.5 * envelope);
+        phaseName = `Fase 3: Kubus-puls (buig voorover)`;
+      } else if (tSec >= t3) {
+        rawMacroT = Math.min(1.0, (tSec - t3) / Math.max(0.1, params.durMacro));
+        // Explosive initial surge out of all 6 faces right from second 0 of Phase 4
+        macroT = Math.pow(rawMacroT, 0.50);
+        phaseName = `Fase 4: ${params.macroThickness.toFixed(0)}×${params.macroThickness.toFixed(0)} cm Explosie (${Math.round(macroT*100)}%)`;
+      }
+
+      return {
+        microT, cutPos: cutPosDone, cutNeg: cutNegDone,
+        cutPosDone, cutNegDone, cutPosPrev, cutNegPrev,
+        activeBlade, pulseScale, pulseGlow, macroT, rawMacroT, phaseName, t1, t2, t3, t4
+      };
+    }
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2), rect = canvas.getBoundingClientRect();
+      const w = Math.floor(rect.width * dpr), h = Math.floor(rect.height * dpr);
+      if (w < 4 || h < 4) return false;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      return true;
+    }
+
+    function drawAnimBuffers(bufList, locS, locE, locN, locT) {
+      for (const b of bufList) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.sbo); gl.vertexAttribPointer(locS, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.ebo); gl.vertexAttribPointer(locE, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.nbo); gl.vertexAttribPointer(locN, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.tbo); gl.vertexAttribPointer(locT, 2, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ibo); gl.drawElements(gl.TRIANGLES, b.count, gl.UNSIGNED_SHORT, 0);
+      }
+    }
+
+    function drawScene() {
+      if (!resizeCanvas()) return;
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      const theme = getThemeColors();
+      gl.clearColor(theme.bg[0], theme.bg[1], theme.bg[2], theme.bg[3]);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+
+      const ps = getPhaseState(params.animSeconds);
+      document.getElementById('stat-phase').textContent = ps.phaseName;
+
+      if (autoZoom) {
+        let targetDist = 56.0;
+        if (params.animSeconds < ps.t1) {
+          const rWave = (params.chamberSize * 0.5) + (simData.halfOuter - params.chamberSize * 0.5) * Math.pow(ps.microT, 1.22);
+          targetDist = Math.max(46.0, 26.0 + rWave * 2.05);
+        } else if (params.animSeconds < ps.t2) {
+          const cf = (params.animSeconds - ps.t1) / Math.max(0.1, params.durCut);
+          const startD = 26.0 + simData.halfOuter * 2.05;
+          targetDist = startD + (56.0 - startD) * cf;
+        } else if (params.animSeconds < ps.t3) {
+          targetDist = 56.0;
+        } else {
+          targetDist = 56.0 + (params.macroOuterSize * 1.08) * Math.pow(ps.rawMacroT, 0.58);
+        }
+        cam.dist = targetDist;
+      }
+
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const eye = [cam.target[0] + cam.dist*cp*cy, cam.target[1] + cam.dist*cp*sy, cam.target[2] + cam.dist*sp];
+      const aspect = canvas.width / Math.max(1, canvas.height), fovRad = (42 * Math.PI) / 180;
+      const farPlane = Math.max(2500, cam.dist * 4.2);
+      const proj = orthoMode
+        ? (() => { const hh = cam.dist * Math.tan(fovRad * 0.5), hw = hh * aspect; return mat4Ortho(-hw, hw, -hh, hh, -1800, farPlane); })()
+        : mat4Perspective(fovRad, aspect, 1.0, farPlane);
+      const vp = mat4Mul(proj, mat4LookAt(eye, cam.target, [0, 0, 1]));
+
+      gl.useProgram(progSolid);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progSolid, 'uMVP'), false, vp);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uSliceEnabled'), params.sliceAxis >= 0 ? 1.0 : 0.0);
+      gl.uniform1i(gl.getUniformLocation(progSolid, 'uSliceAxis'), Math.max(0, params.sliceAxis));
+      const scaleMul = params.sliceScale;
+      const halfSlab = params.sliceSlab >= 41.5 ? 1200.0 : (params.sliceSlab * scaleMul) * 0.5;
+      const sPosCur = params.slicePos * scaleMul;
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uSliceMin'), params.sliceSlab >= 41.5 ? -1200.0 : sPosCur - halfSlab);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uSliceMax'), sPosCur);
+      gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutCapColor'), theme.cutCap);
+      gl.uniform3fv(gl.getUniformLocation(progSolid, 'uSectionColor'), theme.section);
+
+      const locS = gl.getAttribLocation(progSolid, 'aStartPos');
+      const locE = gl.getAttribLocation(progSolid, 'aEndPos');
+      const locN = gl.getAttribLocation(progSolid, 'aNorm');
+      const locT = gl.getAttribLocation(progSolid, 'aTime');
+      gl.enableVertexAttribArray(locS); gl.enableVertexAttribArray(locE);
+      gl.enableVertexAttribArray(locN); gl.enableVertexAttribArray(locT);
+
+      if (xrayMode) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.uniform1f(gl.getUniformLocation(progSolid, 'uAlpha'), 0.25); }
+      else { gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(gl.getUniformLocation(progSolid, 'uAlpha'), 1.0); }
+
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uAnimT'), ps.microT);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uEnableCutClamp'), 1.0);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uPulseScale'), ps.pulseScale);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uPulseGlow'), ps.pulseGlow);
+      gl.uniform1f(gl.getUniformLocation(progSolid, 'uAOScale'), simData.halfCube * 1.6);
+      gl.uniform3fv(gl.getUniformLocation(progSolid, 'uClayColor'), theme.clay);
+      if (ps.activeBlade) {
+        // Sideways knife pass A (behind blade: already cut to 30cm cube face) & pass B (ahead of blade: uncut overgrowth)
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepEnabled'), 1.0);
+        gl.uniform1i(gl.getUniformLocation(progSolid, 'uSweepAx'), ps.activeBlade.sweepAx);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepCoord'), ps.activeBlade.sweepCoord);
+
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutPos'), ps.cutPosDone);
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutNeg'), ps.cutNegDone);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepKeepSign'), -ps.activeBlade.sweepDir);
+        drawAnimBuffers(microBuffers, locS, locE, locN, locT);
+
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutPos'), ps.cutPosPrev);
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutNeg'), ps.cutNegPrev);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepKeepSign'), ps.activeBlade.sweepDir);
+        drawAnimBuffers(microBuffers, locS, locE, locN, locT);
+      } else {
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepEnabled'), 0.0);
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutPos'), ps.cutPosDone);
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uCutNeg'), ps.cutNegDone);
+        drawAnimBuffers(microBuffers, locS, locE, locN, locT);
+      }
+
+      if (ps.macroT > 0.001) {
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uSweepEnabled'), 0.0);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uAnimT'), ps.macroT);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uEnableCutClamp'), 0.0);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uPulseScale'), 1.0);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uPulseGlow'), 0.0);
+        gl.uniform1f(gl.getUniformLocation(progSolid, 'uAOScale'), params.macroOuterSize * 0.65);
+        gl.uniform3fv(gl.getUniformLocation(progSolid, 'uClayColor'), theme.macro);
+        drawAnimBuffers(macroBuffers, locS, locE, locN, locT);
+      }
+
+      gl.depthMask(true);
+      gl.disableVertexAttribArray(locS); gl.disableVertexAttribArray(locE);
+      gl.disableVertexAttribArray(locN); gl.disableVertexAttribArray(locT);
+
+      gl.useProgram(progLine);
+      gl.uniformMatrix4fv(gl.getUniformLocation(progLine, 'uMVP'), false, vp);
+      const lPos = gl.getAttribLocation(progLine, 'aPos');
+      gl.enableVertexAttribArray(lPos);
+
+      if (showFloor) {
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.floor);
+        gl.bindBuffer(gl.ARRAY_BUFFER, floorVBO); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, floorGeom.count);
+      }
+
+      if (showCube) {
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.cube);
+        gl.bindBuffer(gl.ARRAY_BUFFER, cubeVBO); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+        gl.drawArrays(gl.LINES, 0, 24);
+        if (params.animSeconds < ps.t2) {
+          gl.uniform4f(gl.getUniformLocation(progLine, 'uColor'), theme.cube[0], theme.cube[1], theme.cube[2], theme.cube[3] * 0.42);
+          gl.bindBuffer(gl.ARRAY_BUFFER, outerCubeVBO); gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.LINES, 0, 24);
+        }
+      }
+
+      if (ps.activeBlade) {
+        const bp = buildSidewaysKnifeBlade(ps.activeBlade, ps.activeBlade.span);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.bladeFill);
+        gl.bindBuffer(gl.ARRAY_BUFFER, cutTriVBO); gl.bufferData(gl.ARRAY_BUFFER, bp.tris, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.bladeWire);
+        gl.bindBuffer(gl.ARRAY_BUFFER, cutWireVBO); gl.bufferData(gl.ARRAY_BUFFER, bp.wire, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, 8);
+        gl.depthMask(true);
+      }
+
+      if (params.sliceAxis >= 0) {
+        const spv = buildSectionPlaneVerts(params.sliceAxis, sPosCur, scaleMul > 1 ? params.macroOuterSize * 0.55 : simData.halfCube + 4.0);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.secFill);
+        gl.bindBuffer(gl.ARRAY_BUFFER, secTriVBO); gl.bufferData(gl.ARRAY_BUFFER, spv.tris, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 6);
+        gl.uniform4fv(gl.getUniformLocation(progLine, 'uColor'), theme.secWire);
+        gl.bindBuffer(gl.ARRAY_BUFFER, secWireVBO); gl.bufferData(gl.ARRAY_BUFFER, spv.wire, gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.LINES, 0, 8);
+        gl.depthMask(true);
+      }
+      gl.disableVertexAttribArray(lPos);
+      gl.disable(gl.BLEND);
+    }
+
+    function collectCurrentBoxes() {
+      const ps = getPhaseState(params.animSeconds);
+      function collect(segs, hw, applyCut, tCur) {
+        const out = [];
+        for (const s of segs) {
+          if (tCur <= s.tStart + 0.0005) continue;
+          const u = Math.max(0, Math.min(1, (tCur - s.tStart) / Math.max(0.001, s.tEnd - s.tStart)));
+          let bMin = [s.sb[0] - hw, s.sb[1] - hw, s.sb[2] - hw];
+          let bMax = [s.sb[3] + hw, s.sb[4] + hw, s.sb[5] + hw];
+          if (s.dirSign > 0) bMax[s.ax] = bMin[s.ax] + (bMax[s.ax] - bMin[s.ax]) * u;
+          else if (s.dirSign < 0) bMin[s.ax] = bMax[s.ax] - (bMax[s.ax] - bMin[s.ax]) * u;
+          if (applyCut) {
+            if (ps.activeBlade) {
+              const sw = ps.activeBlade.sweepAx, sc = ps.activeBlade.sweepCoord, sd = ps.activeBlade.sweepDir;
+              const emitPiece = (pMin, pMax, cNeg, cPos) => {
+                const aMin = [pMin[0], pMin[1], pMin[2]], aMax = [pMax[0], pMax[1], pMax[2]];
+                for (let k = 0; k < 3; k++) {
+                  aMin[k] = Math.max(cNeg[k], Math.min(cPos[k], aMin[k])) * ps.pulseScale;
+                  aMax[k] = Math.max(cNeg[k], Math.min(cPos[k], aMax[k])) * ps.pulseScale;
+                }
+                if (aMax[0] - aMin[0] >= 1e-4 && aMax[1] - aMin[1] >= 1e-4 && aMax[2] - aMin[2] >= 1e-4) out.push({ bMin: aMin, bMax: aMax });
+              };
+              if (sd > 0) {
+                if (bMin[sw] < sc) emitPiece(bMin, [bMax[0], bMax[1], bMax[2]].map((v,k)=>k===sw?Math.min(v,sc):v), ps.cutNegDone, ps.cutPosDone);
+                if (bMax[sw] > sc) emitPiece(bMin.map((v,k)=>k===sw?Math.max(v,sc):v), bMax, ps.cutNegPrev, ps.cutPosPrev);
+              } else {
+                if (bMax[sw] > sc) emitPiece(bMin.map((v,k)=>k===sw?Math.max(v,sc):v), bMax, ps.cutNegDone, ps.cutPosDone);
+                if (bMin[sw] < sc) emitPiece(bMin, [bMax[0], bMax[1], bMax[2]].map((v,k)=>k===sw?Math.min(v,sc):v), ps.cutNegPrev, ps.cutPosPrev);
+              }
+              continue;
+            }
+            for (let k = 0; k < 3; k++) {
+              bMin[k] = Math.max(ps.cutNegDone[k], Math.min(ps.cutPosDone[k], bMin[k])) * ps.pulseScale;
+              bMax[k] = Math.max(ps.cutNegDone[k], Math.min(ps.cutPosDone[k], bMax[k])) * ps.pulseScale;
+            }
+          }
+          if (bMax[0] - bMin[0] < 1e-4 || bMax[1] - bMin[1] < 1e-4 || bMax[2] - bMin[2] < 1e-4) continue;
+          out.push({ bMin, bMax });
+        }
+        return out;
+      }
+      return {
+        ps,
+        microBoxes: collect(simData.microSegs, params.thickness * 0.5, true, ps.microT),
+        macroBoxes: ps.macroT > 0.001 ? collect(simData.macroSegs, params.macroThickness * 0.5, false, ps.macroT) : []
+      };
+    }
+
+    function downloadTextFile(text, filename, mime) {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCurrentOBJ() {
+      const { microBoxes, macroBoxes } = collectCurrentBoxes();
+      const lines = [`# HYDRA v7 Meta-Hydra (units: cm, cube=${params.cubeSize}cm, t=${params.animSeconds.toFixed(1)}s, Z-up)`];
+      let vertOffset = 1;
+      function emit(boxes) {
+        for (const { bMin, bMax } of boxes) {
+          for (const face of BOX_FACES) {
+            for (const c of face.c) {
+              lines.push(`v ${(c[0]?bMax[0]:bMin[0]).toFixed(4)} ${(c[1]?bMax[1]:bMin[1]).toFixed(4)} ${(c[2]?bMax[2]:bMin[2]).toFixed(4)}`);
+              lines.push(`vn ${face.n[0]} ${face.n[1]} ${face.n[2]}`);
+            }
+            const a = vertOffset, b = vertOffset+1, c = vertOffset+2, d = vertOffset+3;
+            lines.push(`f ${a}//${a} ${b}//${b} ${c}//${c}`);
+            lines.push(`f ${a}//${a} ${c}//${c} ${d}//${d}`);
+            vertOffset += 4;
+          }
+        }
+      }
+      lines.push('o Hydra_Micro_Cube');
+      emit(microBoxes);
+      if (macroBoxes.length > 0) {
+        lines.push('o Hydra_Macro_30cm');
+        emit(macroBoxes);
+      }
+      const secTag = Math.round(params.animSeconds);
+      downloadTextFile(lines.join('\n'), `hydra_v7_${params.cubeSize}cm_t${secTag}s_seed${currentSeed}.obj`, 'text/plain;charset=utf-8');
+    }
+
+    // COLLADA (.dae) imports natively into SketchUp (File -> Import) with centimeter units & clean groups
+    function exportCurrentDAE() {
+      const { microBoxes, macroBoxes } = collectCurrentBoxes();
+      function makeGeomXML(id, boxes, matSym) {
+        const posArr = [], normArr = [], idxArr = [];
+        let vBase = 0;
+        for (const { bMin, bMax } of boxes) {
+          for (const face of BOX_FACES) {
+            for (const c of face.c) {
+              posArr.push((c[0]?bMax[0]:bMin[0]).toFixed(3), (c[1]?bMax[1]:bMin[1]).toFixed(3), (c[2]?bMax[2]:bMin[2]).toFixed(3));
+              normArr.push(face.n[0], face.n[1], face.n[2]);
+            }
+            idxArr.push(vBase,vBase, vBase+1,vBase+1, vBase+2,vBase+2, vBase,vBase, vBase+2,vBase+2, vBase+3,vBase+3);
+            vBase += 4;
+          }
+        }
+        const nVerts = vBase, nTris = idxArr.length / 6;
+        return `    <geometry id="${id}-mesh" name="${id}">
+      <mesh>
+        <source id="${id}-pos"><float_array id="${id}-pos-arr" count="${nVerts * 3}">${posArr.join(' ')}</float_array><technique_common><accessor source="#${id}-pos-arr" count="${nVerts}" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+        <source id="${id}-norm"><float_array id="${id}-norm-arr" count="${nVerts * 3}">${normArr.join(' ')}</float_array><technique_common><accessor source="#${id}-norm-arr" count="${nVerts}" stride="3"><param name="X" type="float"/><param name="Y" type="float"/><param name="Z" type="float"/></accessor></technique_common></source>
+        <vertices id="${id}-verts"><input semantic="POSITION" source="#${id}-pos"/></vertices>
+        <triangles material="${matSym}" count="${nTris}"><input semantic="VERTEX" source="#${id}-verts" offset="0"/><input semantic="NORMAL" source="#${id}-norm" offset="1"/><p>${idxArr.join(' ')}</p></triangles>
+      </mesh>
+    </geometry>`;
+      }
+      const geoms = [];
+      const nodes = [];
+      if (microBoxes.length > 0) {
+        geoms.push(makeGeomXML('Hydra_Micro', microBoxes, 'MatMicro'));
+        nodes.push(`      <node id="Hydra_Micro_Node" name="Hydra_Micro" type="NODE"><instance_geometry url="#Hydra_Micro-mesh"><bind_material><technique_common><instance_material symbol="MatMicro" target="#MatMicro"/></technique_common></bind_material></instance_geometry></node>`);
+      }
+      if (macroBoxes.length > 0) {
+        geoms.push(makeGeomXML('Hydra_Macro', macroBoxes, 'MatMacro'));
+        nodes.push(`      <node id="Hydra_Macro_Node" name="Hydra_Macro" type="NODE"><instance_geometry url="#Hydra_Macro-mesh"><bind_material><technique_common><instance_material symbol="MatMacro" target="#MatMacro"/></technique_common></bind_material></instance_geometry></node>`);
+      }
+      const dae = `<?xml version="1.0" encoding="utf-8"?>
+<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+  <asset><unit name="centimeter" meter="0.01"/><up_axis>Z_UP</up_axis></asset>
+  <library_effects>
+    <effect id="EffMicro"><profile_COMMON><technique sid="common"><phong><diffuse><color>0.84 0.72 0.62 1</color></diffuse></phong></technique></profile_COMMON></effect>
+    <effect id="EffMacro"><profile_COMMON><technique sid="common"><phong><diffuse><color>0.74 0.56 0.46 1</color></diffuse></phong></technique></profile_COMMON></effect>
+  </library_effects>
+  <library_materials>
+    <material id="MatMicro" name="Clay_Micro"><instance_effect url="#EffMicro"/></material>
+    <material id="MatMacro" name="Clay_Macro"><instance_effect url="#EffMacro"/></material>
+  </library_materials>
+  <library_geometries>
+${geoms.join('\n')}
+  </library_geometries>
+  <library_visual_scenes>
+    <visual_scene id="Scene" name="Scene">
+${nodes.join('\n')}
+    </visual_scene>
+  </library_visual_scenes>
+  <scene><instance_visual_scene url="#Scene"/></scene>
+</COLLADA>`;
+      const secTag = Math.round(params.animSeconds);
+      downloadTextFile(dae, `hydra_v7_${params.cubeSize}cm_t${secTag}s_seed${currentSeed}.dae`, 'model/vnd.collada+xml;charset=utf-8');
+    }
+
+    function rebuildMacroOnly() {
+      macroBuffers = uploadAnimChunks(buildAnimBoxChunks(simData.macroSegs, params.macroThickness * 0.5, params.macroStyle === 'frame'), macroBuffers);
+      drawScene();
+    }
+
+    function rebuild() {
+      const microSegs = generateMicroNetwork(params, currentSeed);
+      const macroSegs = generateMacroNetwork(params, currentSeed);
+      const halfCube = params.cubeSize * 0.5;
+      simData = {
+        microSegs,
+        macroSegs,
+        halfCube,
+        halfOuter: Math.max(halfCube + 1.5, params.outerSize * 0.5)
+      };
+
+      microBuffers = uploadAnimChunks(buildAnimBoxChunks(microSegs, params.thickness * 0.5, false), microBuffers);
+      macroBuffers = uploadAnimChunks(buildAnimBoxChunks(macroSegs, params.macroThickness * 0.5, params.macroStyle === 'frame'), macroBuffers);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cubeVBO); gl.bufferData(gl.ARRAY_BUFFER, buildWireCubeLines(halfCube), gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, outerCubeVBO); gl.bufferData(gl.ARRAY_BUFFER, buildWireCubeLines(simData.halfOuter), gl.STATIC_DRAW);
+
+      document.getElementById('stat-micro').textContent = `Micro: ${microSegs.length} gangen`;
+      document.getElementById('stat-macro').textContent = `Macro ${params.macroThickness.toFixed(0)}cm: ${macroSegs.length} gangen`;
+      document.getElementById('seed-readout').textContent = `Seed #${currentSeed} · ${params.cubeSize}×${params.cubeSize}×${params.cubeSize} cm`;
+      document.getElementById('badge-cubesize').textContent = `${params.cubeSize} cm`;
+      syncTimelineUI();
+      drawScene();
+    }
+
+    const sliderDefs = [
+      { id: 'durGrowth', fmt: (v) => `${v} s`, regen: false },
+      { id: 'durCut', fmt: (v) => `${v} s`, regen: false },
+      { id: 'durPulse', fmt: (v) => `${v} s`, regen: false },
+      { id: 'durMacro', fmt: (v) => `${v} s`, regen: false },
+      { id: 'chamberSize', fmt: (v) => `${v.toFixed(1)} cm`, regen: true },
+      { id: 'outerSize', fmt: (v) => `${v.toFixed(1)} cm`, regen: true },
+      { id: 'outerClosure', fmt: (v) => `${v}%`, regen: true },
+      { id: 'thickness', fmt: (v) => `${v.toFixed(2)} cm`, regen: true },
+      { id: 'innerGapBoost', fmt: (v) => `+${v.toFixed(2)} cm`, regen: true },
+      { id: 'minGap', fmt: (v) => `${v.toFixed(2)} cm`, regen: true },
+      { id: 'firstLength', fmt: (v) => `${v.toFixed(1)} cm`, regen: true },
+      { id: 'accelFactor', fmt: (v) => `${v.toFixed(2)}×`, regen: true },
+      { id: 'macroThickness', fmt: (v) => `${v.toFixed(1)} cm`, regen: true },
+      { id: 'macroOuterSize', fmt: (v) => `${v} cm (${(v/100).toFixed(1)} m)`, regen: true },
+      { id: 'macroFirstLen', fmt: (v) => `${v} cm (${(v/100).toFixed(2)} m)`, regen: true },
+      { id: 'macroMinGap', fmt: (v) => `${v} cm`, regen: true },
+      { id: 'macroMaxSegs', fmt: (v) => `${v} gangen`, regen: true },
+      { id: 'slicePos', fmt: (v) => `${v * params.sliceScale >= 0 ? '+' : ''}${(v * params.sliceScale).toFixed(1)} cm`, regen: false },
+      { id: 'sliceSlab', fmt: (v) => v >= 41.5 ? 'halfruimte' : `${(v * params.sliceScale).toFixed(1)} cm`, regen: false }
+    ];
+
+    function fmtClock(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function syncTimelineUI() {
+      const tot = getTotalDuration();
+      params.animSeconds = Math.max(0, Math.min(tot, params.animSeconds));
+      document.getElementById('animTimeline').value = String(Math.round((params.animSeconds / Math.max(1, tot)) * 2000));
+      document.getElementById('val-animTimeline').textContent = `${fmtClock(params.animSeconds)} / ${fmtClock(tot)}`;
+    }
+
+    function syncSlidersToUI() {
+      for (const s of sliderDefs) {
+        document.getElementById(s.id).value = params[s.id];
+        document.getElementById(`val-${s.id}`).textContent = s.fmt(Number(params[s.id]));
+      }
+      syncTimelineUI();
+      document.querySelectorAll('.slice-axis-btn').forEach((btn) => {
+        const active = Number(btn.dataset.axis) === params.sliceAxis;
+        btn.className = active
+          ? 'slice-axis-btn px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+          : 'slice-axis-btn px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]';
+      });
+    }
+
+    const STATE_KEY = 'hydra_v7_meta_ar_v5';
+    function saveState() {
+      try { localStorage.setItem(STATE_KEY, JSON.stringify({ params, currentSeed, cam, orthoMode, showFloor, showCube, xrayMode, autoZoom, loopMode })); } catch (_) {}
+    }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STATE_KEY);
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (st.params) Object.assign(params, st.params);
+        if (typeof st.currentSeed === 'number') currentSeed = st.currentSeed;
+        if (st.cam) Object.assign(cam, st.cam);
+        if (typeof st.orthoMode === 'boolean') orthoMode = st.orthoMode;
+        if (typeof st.showFloor === 'boolean') showFloor = st.showFloor;
+        if (typeof st.showCube === 'boolean') showCube = st.showCube;
+        if (typeof st.xrayMode === 'boolean') xrayMode = st.xrayMode;
+        if (typeof st.autoZoom === 'boolean') autoZoom = st.autoZoom;
+        if (typeof st.loopMode === 'boolean') loopMode = st.loopMode;
+      } catch (_) {}
+    }
+
+    function syncTogglesToUI() {
+      const deadBtn = document.getElementById('btn-toggle-deadends');
+      deadBtn.textContent = `Geen doodlopend: ${params.noDeadEnds ? 'AAN' : 'UIT'}`;
+      deadBtn.className = params.noDeadEnds
+        ? 'px-2 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition'
+        : 'px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--background)]/90 hover:border-[var(--primary)] transition';
+      document.getElementById('btn-toggle-macrostyle').textContent = `Macro: ${params.macroStyle === 'solid' ? 'Massieve kokers' : 'Open kijk-kaders'}`;
+      document.getElementById('btn-toggle-cubesize').textContent = `Maat: ${params.cubeSize} cm`;
+      document.getElementById('btn-toggle-ortho').textContent = `Orthogonaal: ${orthoMode ? 'AAN' : 'UIT'}`;
+      document.getElementById('btn-toggle-floor').textContent = `Kamer-vloer (10m): ${showFloor ? 'AAN' : 'UIT'}`;
+      document.getElementById('btn-toggle-cube').textContent = `Kubus-kader: ${showCube ? 'AAN' : 'UIT'}`;
+      document.getElementById('btn-toggle-xray').textContent = `X-Ray: ${xrayMode ? 'AAN' : 'UIT'}`;
+      const lpBtn = document.getElementById('btn-loop');
+      lpBtn.textContent = `Loop: ${loopMode ? 'AAN' : 'UIT'}`;
+      lpBtn.className = loopMode
+        ? 'px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition'
+        : 'px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition';
+      const azBtn = document.getElementById('btn-autozoom');
+      azBtn.textContent = `Auto-Zoom: ${autoZoom ? 'AAN' : 'UIT'}`;
+      azBtn.className = autoZoom
+        ? 'px-1.5 py-0.5 rounded border border-[var(--primary)] bg-[var(--primary)]/20 hover:border-[var(--primary)] transition'
+        : 'px-1.5 py-0.5 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] transition';
+      document.getElementById('btn-slice-scale').textContent = params.sliceScale > 1 ? '10× Kamer' : '1× Kubus';
+    }
+
+    function stepAnimLoop(ts) {
+      if (!isPlaying) return;
+      if (lastFrameTs === 0) lastFrameTs = ts;
+      const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+      const tot = getTotalDuration();
+      params.animSeconds += dt * playSpeed;
+      if (params.animSeconds >= tot) {
+        if (loopMode) {
+          params.animSeconds = 0.0;
+        } else {
+          params.animSeconds = tot;
+          isPlaying = false;
+          document.getElementById('btn-play').textContent = '▶ Speel';
+        }
+      }
+      syncTimelineUI();
+      drawScene();
+      if (isPlaying) requestAnimationFrame(stepAnimLoop);
+    }
+
+    document.getElementById('btn-play').addEventListener('click', () => {
+      const tot = getTotalDuration();
+      if (params.animSeconds >= tot - 0.1) params.animSeconds = 0.0;
+      isPlaying = !isPlaying;
+      document.getElementById('btn-play').textContent = isPlaying ? '⏸ Pauze' : '▶ Speel';
+      lastFrameTs = 0;
+      if (isPlaying) requestAnimationFrame(stepAnimLoop);
+    });
+    const SPEEDS = [1.0, 2.0, 5.0, 10.0, 0.5];
+    document.getElementById('btn-speed').addEventListener('click', () => {
+      playSpeed = SPEEDS[(SPEEDS.indexOf(playSpeed) + 1) % SPEEDS.length];
+      document.getElementById('btn-speed').textContent = `${playSpeed}×`;
+    });
+    document.getElementById('btn-loop').addEventListener('click', () => { loopMode = !loopMode; syncTogglesToUI(); saveState(); });
+    document.getElementById('btn-autozoom').addEventListener('click', () => { autoZoom = !autoZoom; syncTogglesToUI(); saveState(); drawScene(); });
+    document.getElementById('animTimeline').addEventListener('input', (e) => {
+      isPlaying = false; document.getElementById('btn-play').textContent = '▶ Speel';
+      params.animSeconds = (Number(e.target.value) / 2000) * getTotalDuration();
+      syncTimelineUI(); saveState(); drawScene();
+    });
+
+    function jumpTo(sec) {
+      isPlaying = false; document.getElementById('btn-play').textContent = '▶ Speel';
+      params.animSeconds = sec; syncTimelineUI(); saveState(); drawScene();
+    }
+    document.getElementById('btn-phase-1').addEventListener('click', () => jumpTo(params.durGrowth * 0.45));
+    document.getElementById('btn-phase-cut').addEventListener('click', () => jumpTo(params.durGrowth + params.durCut * 0.42));
+    document.getElementById('btn-phase-pulse').addEventListener('click', () => jumpTo(params.durGrowth + params.durCut + params.durPulse * 0.45));
+    document.getElementById('btn-phase-4').addEventListener('click', () => jumpTo(params.durGrowth + params.durCut + params.durPulse + params.durMacro * 0.72));
+
+    for (const s of sliderDefs) {
+      document.getElementById(s.id).addEventListener('input', (e) => {
+        params[s.id] = Number(e.target.value);
+        document.getElementById(`val-${s.id}`).textContent = s.fmt(params[s.id]);
+        saveState();
+        if (s.regen) rebuild(); else { syncTimelineUI(); drawScene(); }
+      });
+    }
+
+    document.querySelectorAll('.slice-axis-btn').forEach((btn) => {
+      btn.addEventListener('click', () => { params.sliceAxis = Number(btn.dataset.axis); syncSlidersToUI(); saveState(); drawScene(); });
+    });
+    document.getElementById('btn-slice-scale').addEventListener('click', () => {
+      params.sliceScale = params.sliceScale === 1 ? 10 : 1;
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); drawScene();
+    });
+
+    document.getElementById('btn-preset-manifesto').addEventListener('click', () => {
+      Object.assign(params, {
+        durGrowth: 60, durCut: 5, durPulse: 8, durMacro: 24,
+        chamberSize: 7.0, outerSize: 96.0, outerClosure: 85, thickness: 0.90,
+        innerGapBoost: 2.40, minGap: 0.35, firstLength: 6.6, accelFactor: 1.35,
+        macroThickness: params.cubeSize, macroOuterSize: 900, macroFirstLen: 225, macroMinGap: 55, macroMaxSegs: 135,
+        noDeadEnds: true
+      });
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); rebuild();
+    });
+    document.getElementById('btn-preset-closed').addEventListener('click', () => {
+      Object.assign(params, {
+        chamberSize: 7.0, outerSize: 90.0, outerClosure: 98, thickness: 1.00,
+        innerGapBoost: 2.10, minGap: 0.25, firstLength: 6.4, accelFactor: 1.45,
+        macroThickness: params.cubeSize, macroOuterSize: 900, macroFirstLen: 215, macroMinGap: 45, macroMaxSegs: 145
+      });
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); rebuild();
+    });
+    document.getElementById('btn-preset-open').addEventListener('click', () => {
+      Object.assign(params, {
+        chamberSize: 8.0, outerSize: 86.0, outerClosure: 40, thickness: 0.80,
+        innerGapBoost: 2.80, minGap: 0.55, firstLength: 7.0, accelFactor: 1.15,
+        macroThickness: params.cubeSize, macroOuterSize: 960, macroFirstLen: 260, macroMinGap: 75, macroMaxSegs: 95
+      });
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); rebuild();
+    });
+    document.getElementById('btn-preset-section').addEventListener('click', () => {
+      params.sliceAxis = params.sliceAxis >= 0 ? -1 : 2;
+      if (params.sliceAxis >= 0) {
+        params.sliceScale = 1; params.slicePos = 0.0; params.sliceSlab = 42.0;
+        params.animSeconds = Math.min(params.animSeconds, params.durGrowth + params.durCut + params.durPulse);
+        autoZoom = true;
+      }
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); drawScene();
+    });
+
+    document.getElementById('btn-reseed').addEventListener('click', () => { currentSeed = (currentSeed * 1664525 + 1013904223) >>> 0; saveState(); rebuild(); });
+    document.getElementById('btn-toggle-macrostyle').addEventListener('click', () => {
+      params.macroStyle = params.macroStyle === 'solid' ? 'frame' : 'solid';
+      syncTogglesToUI(); saveState(); rebuildMacroOnly();
+    });
+    document.getElementById('btn-toggle-cubesize').addEventListener('click', () => {
+      params.cubeSize = params.cubeSize === 30 ? 35 : 30;
+      params.macroThickness = params.cubeSize;
+      syncSlidersToUI(); syncTogglesToUI(); saveState(); rebuild();
+    });
+    document.getElementById('btn-toggle-deadends').addEventListener('click', () => { params.noDeadEnds = !params.noDeadEnds; syncTogglesToUI(); saveState(); rebuild(); });
+    document.getElementById('btn-toggle-ortho').addEventListener('click', () => { orthoMode = !orthoMode; syncTogglesToUI(); saveState(); drawScene(); });
+    document.getElementById('btn-toggle-floor').addEventListener('click', () => { showFloor = !showFloor; syncTogglesToUI(); saveState(); drawScene(); });
+    document.getElementById('btn-toggle-cube').addEventListener('click', () => { showCube = !showCube; syncTogglesToUI(); saveState(); drawScene(); });
+    document.getElementById('btn-toggle-xray').addEventListener('click', () => { xrayMode = !xrayMode; syncTogglesToUI(); saveState(); drawScene(); });
+    document.getElementById('btn-reset-cam').addEventListener('click', () => { autoZoom = false; cam = { yaw: 0.72, pitch: 0.42, dist: 240.0, target: [0, 0, 0] }; syncTogglesToUI(); saveState(); drawScene(); });
+
+    document.getElementById('btn-view-iso').addEventListener('click', () => { cam.yaw = Math.PI * 0.25; cam.pitch = Math.atan(1 / Math.sqrt(2)); cam.target = [0,0,0]; saveState(); drawScene(); });
+    document.getElementById('btn-view-top').addEventListener('click', () => { cam.yaw = 0.0; cam.pitch = Math.PI * 0.5; cam.target = [0,0,0]; saveState(); drawScene(); });
+    document.getElementById('btn-view-front').addEventListener('click', () => { cam.yaw = 0.0; cam.pitch = 0.0; cam.target = [0,0,0]; saveState(); drawScene(); });
+    document.getElementById('btn-view-side').addEventListener('click', () => { cam.yaw = Math.PI * 0.5; cam.pitch = 0.0; cam.target = [0,0,0]; saveState(); drawScene(); });
+    document.getElementById('btn-export-obj').addEventListener('click', exportCurrentOBJ);
+    document.getElementById('btn-export-dae').addEventListener('click', exportCurrentDAE);
+
+    let dragging = false, lastX = 0, lastY = 0;
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lastX = e.clientX; lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+      if (e.shiftKey) {
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        const scale = cam.dist * 0.0016;
+        cam.target = vAdd(cam.target, vAdd(vMul([-sy, cy, 0], -dx * scale), vMul([-sp * cy, -sp * sy, cp], dy * scale)));
+      } else {
+        cam.yaw -= dx * 0.007;
+        cam.pitch = Math.max(-1.56, Math.min(1.56, cam.pitch + dy * 0.007));
+      }
+      drawScene();
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; saveState(); });
+    canvas.addEventListener('pointercancel', () => { dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      if (autoZoom) { autoZoom = false; syncTogglesToUI(); }
+      cam.dist = Math.max(18, Math.min(3200, cam.dist * (1 + e.deltaY * 0.001)));
+      saveState(); drawScene();
+    }, { passive: false });
+
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => drawScene()).observe(document.getElementById('canvas-wrap'));
+    window.addEventListener('resize', drawScene);
+    window.addEventListener('themechange', drawScene);
+    loadState();
+    syncSlidersToUI();
+    syncTogglesToUI();
+    rebuild();
+  </script>
+</body>
+</html>
