@@ -95,13 +95,16 @@
     .brand-text {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
       gap: 4px;
+      min-width: 0;
     }
 
     .wordmark {
       display: block;
-      height: 18px;
-      width: auto;
+      width: 56px;
+      height: 21px;
+      flex-shrink: 0;
     }
 
     .subtitle {
@@ -125,22 +128,43 @@
       flex-shrink: 0;
     }
 
-    /* --- Direct AR Hero Card (entire card is 1 tap into AR) --- */
-    .ar-hero {
+    /* --- Direct AR Hero Card (pure <a rel="ar"><img></a> overlay for instant iOS Quick Look) --- */
+    .ar-card {
+      position: relative;
       display: flex;
       flex-direction: column;
-      text-decoration: none;
       background: var(--surface);
       border: 2px solid var(--ink);
       box-shadow: 5px 5px 0 var(--accent);
       color: var(--ink);
       transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+    }
+
+    .ar-card:active {
+      transform: translate(2px, 2px);
+      box-shadow: 3px 3px 0 var(--accent);
+    }
+
+    /* Apple Quick Look requires <a rel="ar"> to contain ONLY a single <img> child */
+    .ar-overlay-link {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: block;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .ar-hero:active {
-      transform: translate(2px, 2px);
-      box-shadow: 3px 3px 0 var(--accent);
+    .ar-overlay-link img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      opacity: 0.005;
+    }
+
+    .ar-hero-bar,
+    .ar-preview-wrap,
+    .ar-cta-bar {
+      pointer-events: none;
     }
 
     .ar-hero-bar {
@@ -202,7 +226,6 @@
       width: 14px;
       height: 14px;
       z-index: 2;
-      pointer-events: none;
     }
     .corner.tl { top: 10px; left: 10px; border-top: 2px solid rgba(255,255,255,0.75); border-left: 2px solid rgba(255,255,255,0.75); }
     .corner.tr { top: 10px; right: 10px; border-top: 2px solid rgba(255,255,255,0.75); border-right: 2px solid rgba(255,255,255,0.75); }
@@ -305,7 +328,7 @@
     }
 
     @media (max-width: 420px) {
-      .wordmark { height: 15px; }
+      .wordmark { width: 48px; height: 18px; }
       .subtitle { font-size: 9px; }
       .ar-cta-title { font-size: 15px; }
       .spec-val { font-size: 10.5px; }
@@ -354,7 +377,10 @@
       <span class="badge">30 × 30 × 30 CM</span>
     </header>
 
-    <a rel="ar" href="HYDRA_v7_AR.usdz" id="ar-launch" class="ar-hero">
+    <div class="ar-card">
+      <a rel="ar" href="HYDRA_v7_AR.usdz#allowsContentScaling=0" id="ar-launch" class="ar-overlay-link" aria-label="Launch HYDRA in AR">
+        <img src="preview_v7.png" alt="HYDRA 1:1 AR" />
+      </a>
       <div class="ar-hero-bar">
         <span>01 // AUGMENTED REALITY</span>
         <span class="live"><span class="pixel-dot"></span>READY</span>
@@ -373,7 +399,7 @@
         </div>
         <span class="ar-cta-arrow" aria-hidden="true">AR ↗</span>
       </div>
-    </a>
+    </div>
 
     <section class="spec-strip" aria-label="Specifications">
       <div class="spec-cell">
