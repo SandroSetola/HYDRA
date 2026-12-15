@@ -217,7 +217,7 @@
     .ar-preview-wrap img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
     }
 
@@ -390,7 +390,7 @@
         <span class="corner tr"></span>
         <span class="corner bl"></span>
         <span class="corner br"></span>
-        <img src="preview_v7.png" alt="HYDRA: 30 × 30 × 30 cm living cube" />
+        <img id="ar-preview-img" src="preview_v7.png" alt="HYDRA: 30 × 30 × 30 cm living cube" />
       </div>
       <div class="ar-cta-bar">
         <div class="ar-cta-copy">
@@ -449,13 +449,15 @@
   <script>
     (function () {
       const VARIANTS = [
-        { id: '01/04', seed: '4207', usdz: 'HYDRA_v7_AR.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR.glb' },
-        { id: '02/04', seed: '7919', usdz: 'HYDRA_v7_AR_v2.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v2.glb' },
-        { id: '03/04', seed: '1301', usdz: 'HYDRA_v7_AR_v3.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v3.glb' },
-        { id: '04/04', seed: '8849', usdz: 'HYDRA_v7_AR_v4.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v4.glb' }
+        { id: '01/04', seed: '4207', preview: 'preview_v7.png', usdz: 'HYDRA_v7_AR.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR.glb' },
+        { id: '02/04', seed: '7919', preview: 'preview_v7_v2.png', usdz: 'HYDRA_v7_AR_v2.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v2.glb' },
+        { id: '03/04', seed: '1301', preview: 'preview_v7_v3.png', usdz: 'HYDRA_v7_AR_v3.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v3.glb' },
+        { id: '04/04', seed: '8849', preview: 'preview_v7_v4.png', usdz: 'HYDRA_v7_AR_v4.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v4.glb' }
       ];
 
       const link = document.getElementById('ar-launch');
+      const linkImg = link ? link.querySelector('img') : null;
+      const previewImg = document.getElementById('ar-preview-img');
       const mv = document.getElementById('android-ar-bridge');
       const varEl = document.getElementById('variant-label');
       const seedEl = document.getElementById('seed-label');
@@ -478,6 +480,8 @@
       function applyVariant(idx) {
         const v = VARIANTS[idx];
         if (link) link.setAttribute('href', v.usdz);
+        if (linkImg) linkImg.setAttribute('src', v.preview);
+        if (previewImg) previewImg.setAttribute('src', v.preview);
         if (mv) {
           mv.setAttribute('src', v.glb);
           mv.setAttribute('ios-src', v.usdz);
