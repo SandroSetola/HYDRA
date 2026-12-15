@@ -382,8 +382,8 @@
         <img src="preview_v7.png" alt="HYDRA 1:1 AR" />
       </a>
       <div class="ar-hero-bar">
-        <span>01 // AUGMENTED REALITY</span>
-        <span class="live"><span class="pixel-dot"></span>READY</span>
+        <span id="variant-label">01 // AUGMENTED REALITY</span>
+        <span class="live"><span class="pixel-dot"></span><span id="seed-label">SEED #4207</span></span>
       </div>
       <div class="ar-preview-wrap">
         <span class="corner tl"></span>
@@ -448,19 +448,70 @@
 
   <script>
     (function () {
+      const VARIANTS = [
+        { id: '01/04', seed: '4207', usdz: 'HYDRA_v7_AR.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR.glb' },
+        { id: '02/04', seed: '7919', usdz: 'HYDRA_v7_AR_v2.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v2.glb' },
+        { id: '03/04', seed: '1301', usdz: 'HYDRA_v7_AR_v3.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v3.glb' },
+        { id: '04/04', seed: '8849', usdz: 'HYDRA_v7_AR_v4.usdz#allowsContentScaling=0', glb: 'HYDRA_v7_AR_v4.glb' }
+      ];
+
       const link = document.getElementById('ar-launch');
       const mv = document.getElementById('android-ar-bridge');
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const varEl = document.getElementById('variant-label');
+      const seedEl = document.getElementById('seed-label');
+      const KEY = 'hydra_ar_last_idx';
 
-      if (!isIOS && link && mv) {
+      function pickNextIndex() {
+        try {
+          const raw = localStorage.getItem(KEY);
+          const idx = raw === null
+            ? Math.floor(Math.random() * VARIANTS.length)
+            : (parseInt(raw, 10) + 1) % VARIANTS.length;
+          const safeIdx = Number.isFinite(idx) ? (idx % VARIANTS.length) : 0;
+          localStorage.setItem(KEY, String(safeIdx));
+          return safeIdx;
+        } catch (_) {
+          return Math.floor(Math.random() * VARIANTS.length);
+        }
+      }
+
+      function applyVariant(idx) {
+        const v = VARIANTS[idx];
+        if (link) link.setAttribute('href', v.usdz);
+        if (mv) {
+          mv.setAttribute('src', v.glb);
+          mv.setAttribute('ios-src', v.usdz);
+        }
+        if (varEl) varEl.textContent = 'MUTATION ' + v.id;
+        if (seedEl) seedEl.textContent = 'SEED #' + v.seed;
+      }
+
+      applyVariant(pickNextIndex());
+
+      // Also rotate if user returns from Quick Look on the same tab
+      let launchedAt = 0;
+      if (link) {
         link.addEventListener('click', function (e) {
-          if (typeof mv.activateAR === 'function') {
+          launchedAt = Date.now();
+          const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+          if (!isIOS && mv && typeof mv.activateAR === 'function') {
             e.preventDefault();
             mv.activateAR();
           }
         });
       }
+
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible' && launchedAt && Date.now() - launchedAt > 1200) {
+          launchedAt = 0;
+          applyVariant(pickNextIndex());
+        }
+      });
+
+      window.addEventListener('pageshow', function (ev) {
+        if (ev.persisted) applyVariant(pickNextIndex());
+      });
     })();
   </script>
 </body>
